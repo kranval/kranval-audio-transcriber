@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Source checks (Apple Silicon)
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Validate Python
+        run: |
+          python -m py_compile Backend/backend.py Backend/model_manager.py
+          python -m unittest discover -s tests -v
+
+      - name: Audit locked runtime dependencies
+        run: |
+          python -m venv "$RUNNER_TEMP/kranval-audit"
+          "$RUNNER_TEMP/kranval-audit/bin/python" -m pip install pip-audit
+          "$RUNNER_TEMP/kranval-audit/bin/pip-audit" -r requirements.lock.txt --progress-spinner off
+
+      - name: Validate shell scripts
+        run: |
+          zsh -n Scripts/run_transcription.sh
+          zsh -n Scripts/manage_model.sh
+          zsh -n Scripts/bootstrap_dev.sh
+          zsh -n Scripts/build_app.sh
+          zsh -n Scripts/build_whisper_wheel.sh
+          zsh -n Scripts/package_dmg.sh
+          zsh -n Scripts/release.sh
+          zsh -n Scripts/release_unsigned.sh
+          zsh -n Scripts/install_runtime.command
+
+      - name: Validate app metadata
+        run: plutil -lint Resources/Info.plist.template
+
+      - name: Validate release workflow metadata
+        run: ruby -e 'require "yaml"; Dir.glob(".github/workflows/*.yml").each { |file| YAML.load_file(file) }'
+
+      - name: Compile Swift application
+        run: |
+          swiftc -parse-as-library -O \
+            -target arm64-apple-macosx14.0 \
+            -framework SwiftUI \
+            -framework AppKit \
+            -framework UniformTypeIdentifiers \
+            Sources/KranvalApp.swift \
+            -o /tmp/kranval-ci
+
+      - name: Check whitespace errors
+        run: git diff --check
+
+      - name: Verify repository hygiene
+        run: |
+          if find . -type f \( -name '*.pt' -o -name '*.safetensors' -o -name '*.m4a' -o -name '*.mp3' -o -name '*.wav' \) | grep .; then
+            echo "Unexpected model weights or media files are present in the repository."
+            exit 1
+          fi

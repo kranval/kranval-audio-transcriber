@@ -1,0 +1,8 @@
+# Direct kranval runtime dependencies.
+# For reproducible installation use Scripts/install_runtime.command or
+# Scripts/bootstrap_dev.sh. Those scripts build Whisper in a temporary
+# legacy-compatible wheel builder, then install the secure pinned runtime lock.
+openai-whisper==20240930
+mlx==0.32.2
+mlx-qwen3-asr==0.4.4
+huggingface-hub==2.6.0

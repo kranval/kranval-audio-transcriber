@@ -1,0 +1,74 @@
+# macOS / IDE
+.DS_Store
+.AppleDouble
+.LSOverride
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.swiftpm/
+
+# Build output
+.build/
+build/
+dist/
+*.app/
+*.dmg
+*.pkg
+*.zip
+
+# Python environments and generated files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Model weights, caches and user data (never commit these)
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.audiomodel
+.cache/
+models/
+model-cache/
+whisper/
+huggingface/
+transcripts/
+user-data/
+*.m4a
+*.mp3
+*.wav
+*.mp4
+*.mov
+*.flac
+
+# Local configuration / secrets
+.env
+.env.*
+*.pem
+*.p12
+*.key
+secrets/
+credentials/
+
+# Logs
+*.log
+*.aiff
+*.aac
+*.ogg
+*.opus
+*.caf
+*.avi
+*.mkv
+
+# Apple signing and notarization credentials
+*.p8
+*.keychain
+*.keychain-db
+*.mobileprovision
+*.provisionprofile
+AuthKey_*.p8
