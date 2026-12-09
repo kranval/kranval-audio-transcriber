@@ -16,7 +16,7 @@ idna==3.21
 Jinja2==3.1.6
 llvmlite==0.50.0
 MarkupSafe==3.0.4
-mlx-metal==0.32.2
+mlx-metal==0.32.5
 mlx-qwen3-asr==0.4.4
 mlx==0.32.2
 more-itertools==11.2.1
