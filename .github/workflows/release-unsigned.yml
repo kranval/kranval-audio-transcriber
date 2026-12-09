@@ -40,10 +40,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="$(tr -d '[:space:]' < VERSION)"
-          gh release create "$GITHUB_REF_NAME" \
-            "dist/kranval-$VERSION-AppleSilicon.dmg" \
-            "dist/kranval-$VERSION-sbom.cdx.json" \
-            "dist/SHA256SUMS.txt" \
-            --title "kranval $VERSION — unsigned macOS preview" \
-            --notes-file docs/UNSIGNED-RELEASE.md \
-            --verify-tag
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" \
+              "dist/kranval-$VERSION-AppleSilicon.dmg" \
+              "dist/kranval-$VERSION-sbom.cdx.json" \
+              "dist/SHA256SUMS.txt" \
+              --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              "dist/kranval-$VERSION-AppleSilicon.dmg" \
+              "dist/kranval-$VERSION-sbom.cdx.json" \
+              "dist/SHA256SUMS.txt" \
+              --title "kranval $VERSION — unsigned macOS preview" \
+              --notes-file docs/UNSIGNED-RELEASE.md \
+              --verify-tag
+          fi
