@@ -11,7 +11,7 @@ Windows-версия предназначена для локальной рас
 ## Состав пакета
 
 - CPython 3.12.10 — встроенный runtime.
-- Faster-Whisper 1.2.1 и CTranslate2 4.4.0 — CPU/GPU-распознавание.
+- Faster-Whisper 1.2.1 и CTranslate2 4.9.2 — CPU/GPU-распознавание.
 - PyAV 18.1.1 — чтение аудио и видео.
 - PySide6-Essentials 6.12.1 — интерфейс.
 - Hugging Face Hub — загрузка выбранных моделей.
@@ -34,7 +34,7 @@ Windows-версия предназначена для локальной рас
 
 ## NVIDIA runtime
 
-Для CTranslate2 4.4.x нужен драйвер NVIDIA 528.33 или новее. Программа ищет `nvidia-smi.exe` также в `%WINDIR%\System32`.
+Для CTranslate2 4.9.x нужен драйвер NVIDIA 528.33 или новее. Программа ищет `nvidia-smi.exe` также в `%WINDIR%\System32`.
 
 По запросу пользователя приложение скачивает архив CUDA 12 / cuDNN 8.9.7 размером 447,3 МиБ из стороннего проекта, проверяет SHA-256 и DLL, распаковывает через официальный 7-Zip 7zr 26.06 и выполняет проверку загрузки cuBLAS/cuDNN и обнаружения GPU. В архиве четыре библиотеки cuBLAS/cuBLASLt/cuDNN CNN inference/cuDNN Ops inference. Базовый `cudnn64_8.dll` поставляется с CTranslate2.
 
