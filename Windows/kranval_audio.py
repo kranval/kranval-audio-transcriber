@@ -44,11 +44,9 @@ class MainWindow(QMainWindow):
         self.resize(960, 740)
         self.setMinimumSize(820, 640)
         self.setAcceptDrops(True)
-
         icon = ROOT / "Resources" / "kranval-icon.png"
         if icon.is_file():
             self.setWindowIcon(QIcon(str(icon)))
-
         self.source: Path | None = None
         self.output: Path | None = None
         self.temp_dir: Path | None = None
@@ -57,7 +55,6 @@ class MainWindow(QMainWindow):
         self.output_buffer = ""
         self.cancel_requested = False
         self.model_ready: dict[str, bool] = {}
-
         self._build_ui()
         self._refresh_models()
 
@@ -67,7 +64,6 @@ class MainWindow(QMainWindow):
         page = QVBoxLayout(central)
         page.setContentsMargins(22, 18, 22, 16)
         page.setSpacing(13)
-
         header = QHBoxLayout()
         brand = QVBoxLayout()
         title = QLabel(APP_NAME)
@@ -169,7 +165,6 @@ class MainWindow(QMainWindow):
         result_note.setObjectName("muted")
         result_header.addWidget(result_note)
         page.addLayout(result_header)
-
         self.transcript = QTextEdit()
         self.transcript.setPlaceholderText("Здесь появится расшифровка записи…")
         self.transcript.setAcceptRichText(False)
@@ -179,7 +174,6 @@ class MainWindow(QMainWindow):
         footer = QLabel("kranval audio  ·  Windows  ·  локальная обработка")
         footer.setObjectName("muted")
         page.addWidget(footer, alignment=Qt.AlignRight)
-
         self.setStyleSheet("""
             QMainWindow,QWidget { background:#f7f8fa; color:#20232a; font-family:"Segoe UI"; font-size:10pt; }
             QLabel#appTitle { font-size:23pt; font-weight:650; color:#141820; }
@@ -215,9 +209,7 @@ class MainWindow(QMainWindow):
 
     def _choose_file(self) -> None:
         filename, _ = QFileDialog.getOpenFileName(
-            self,
-            "Выбрать аудио- или видеофайл",
-            "",
+            self, "Выбрать аудио- или видеофайл", "",
             "Медиафайлы (*.mp3 *.wav *.m4a *.mp4 *.mov *.flac *.ogg *.opus *.mkv *.webm *.avi *.aac *.wma);;Все файлы (*.*)",
         )
         if filename:
@@ -269,7 +261,6 @@ class MainWindow(QMainWindow):
         if not FFMPEG.is_file():
             QMessageBox.critical(self, APP_NAME, "В сборке не найден ffmpeg.exe.")
             return
-
         self.cancel_requested = False
         self.progress_bar.setValue(0)
         self.progress_detail.setText("Подготовка аудио…")
@@ -308,7 +299,6 @@ class MainWindow(QMainWindow):
         environment.insert("PYTHONDONTWRITEBYTECODE", "1")
         environment.insert("HF_HUB_DISABLE_PROGRESS_BARS", "0")
         environment.insert("PATH", str(ROOT) + os.pathsep + environment.value("PATH"))
-
         if kind == "backend":
             try:
                 import torch
@@ -316,14 +306,12 @@ class MainWindow(QMainWindow):
             except Exception:
                 device = "cpu"
             environment.insert("KRANVAL_WHISPER_DEVICE", device)
-
         process.setProcessEnvironment(environment)
         process.readyReadStandardOutput.connect(self._read_process_output)
         process.finished.connect(self._process_finished)
         process.errorOccurred.connect(self._process_error)
         self.process = process
         process.start(executable or str(WORKER_PYTHON), arguments)
-
         if not process.waitForStarted(7000):
             QMessageBox.critical(self, APP_NAME, process.errorString())
             self._cleanup_process()
@@ -387,22 +375,22 @@ class MainWindow(QMainWindow):
         self._read_process_output()
         kind = self.process_kind
         was_cancelled = self.cancel_requested
+        if kind == "ffmpeg" and not was_cancelled and exit_code == 0:
+            self._cleanup_process()
+            self.progress_bar.setValue(12)
+            self._start_backend()
+            return
 
         if kind == "ffmpeg":
             if was_cancelled:
                 self.status_label.setText("Подготовка аудио отменена")
-                self._cleanup_temp()
-            elif exit_code == 0:
-                self.progress_bar.setValue(12)
-                self._start_backend()
-                return
             else:
                 self.status_label.setText("Не удалось подготовить аудио")
                 QMessageBox.critical(
                     self, APP_NAME,
                     "FFmpeg не смог обработать файл. Проверь, что в записи есть аудиодорожка.",
                 )
-                self._cleanup_temp()
+            self._cleanup_temp()
         elif kind == "backend":
             if was_cancelled:
                 self.status_label.setText("Распознавание остановлено")
@@ -423,7 +411,6 @@ class MainWindow(QMainWindow):
                 self.status_label.setText("Не удалось загрузить модель")
         elif kind == "status":
             self.status_label.setText("Проверка моделей завершена")
-
         self._cleanup_process()
 
     def _process_error(self, _error) -> None:
