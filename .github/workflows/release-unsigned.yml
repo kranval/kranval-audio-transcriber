@@ -47,14 +47,18 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" \
               "dist/kranval-audio-$VERSION-AppleSilicon.dmg" \
               "dist/kranval-audio-$VERSION-sbom.cdx.json" \
-              "dist/ffmpeg-8.1.4-source.tar.xz" \
+              "dist/ffmpeg-8.1.4.tar.xz" \
+              "dist/ffmpeg-8.1.4.tar.xz.asc" \
+              "dist/ffmpeg-devel.asc" \
               "dist/SHA256SUMS.txt" \
               --clobber
           else
             gh release create "$GITHUB_REF_NAME" \
               "dist/kranval-audio-$VERSION-AppleSilicon.dmg" \
               "dist/kranval-audio-$VERSION-sbom.cdx.json" \
-              "dist/ffmpeg-8.1.4-source.tar.xz" \
+              "dist/ffmpeg-8.1.4.tar.xz" \
+              "dist/ffmpeg-8.1.4.tar.xz.asc" \
+              "dist/ffmpeg-devel.asc" \
               "dist/SHA256SUMS.txt" \
               --title "kranval audio $VERSION — unsigned macOS preview" \
               --notes-file docs/UNSIGNED-RELEASE.md \
