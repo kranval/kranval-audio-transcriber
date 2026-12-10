@@ -4,7 +4,7 @@ import unittest
 import wave
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import numpy as np
 
@@ -79,6 +79,35 @@ class BackendTests(unittest.TestCase):
         self.assertIs(args[0], audio)
         self.assertEqual(kwargs, {"fp16": True, "verbose": False, "language": "ru"})
         self.assertEqual(result, "gpu words")
+
+    def test_whisper_retries_on_cpu_after_cuda_out_of_memory(self):
+        cuda_model = Mock()
+        cuda_model.transcribe.side_effect = RuntimeError("CUDA out of memory")
+        cpu_model = Mock()
+        cpu_model.transcribe.return_value = {"text": "fallback words"}
+        fake_whisper = types.SimpleNamespace(
+            load_model=Mock(side_effect=[cuda_model, cpu_model])
+        )
+        fake_cuda = types.SimpleNamespace(
+            is_available=Mock(return_value=True),
+            get_device_name=Mock(return_value="NVIDIA GeForce GTX 1650"),
+            empty_cache=Mock(),
+        )
+        fake_torch = types.SimpleNamespace(cuda=fake_cuda)
+        audio = np.zeros(16_000, dtype=np.float32)
+
+        with patch.object(backend, "load_normalized_audio", return_value=audio), \
+             patch.dict(sys.modules, {"whisper": fake_whisper, "torch": fake_torch}), \
+             patch.dict("os.environ", {"KRANVAL_WHISPER_DEVICE": "cuda"}):
+            result = backend.transcribe(self.wav, "whisper-small", "auto")
+
+        fake_whisper.load_model.assert_has_calls([
+            call("small", device="cuda"),
+            call("small", device="cpu"),
+        ])
+        fake_cuda.empty_cache.assert_called_once_with()
+        self.assertEqual(cpu_model.transcribe.call_args.kwargs, {"fp16": False, "verbose": False})
+        self.assertEqual(result, "fallback words")
 
     def test_whisper_falls_back_to_cpu_when_cuda_unavailable(self):
         fake_model = Mock()
