@@ -77,7 +77,7 @@ if (-not (Test-Path (Join-Path $VenvDir "Scripts\python.exe"))) {
 $BuildPython = Join-Path $VenvDir "Scripts\python.exe"
 
 Write-Step "Prepare build dependencies"
-Invoke-Checked $BuildPython @("-m", "pip", "install", "--upgrade", "pip", "setuptools==78.1.0")
+Invoke-Checked $BuildPython @("-m", "pip", "install", "--upgrade", "pip", "setuptools==78.1.0", "pyinstaller==6.22.3")
 
 Write-Step "Download CPython embedded distribution"
 if (-not (Test-Path $PythonZip)) {
@@ -226,6 +226,16 @@ $ScriptArgument = '"' + $Script + '"'
 Start-Process -FilePath $Python -ArgumentList $ScriptArgument -WorkingDirectory $AppRoot
 '@
 Set-Content -Path (Join-Path $StageDir "Start.ps1") -Value $StartPs1 -Encoding UTF8
+
+Write-Step "Build native Windows launcher executable"
+Invoke-Checked $BuildPython @(
+    "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--noconsole",
+    "--name", "kranval audio",
+    "--distpath", $StageDir,
+    "--workpath", (Join-Path $BuildDir "pyinstaller-work"),
+    "--specpath", $BuildDir,
+    (Join-Path $PSScriptRoot "launcher.py")
+)
 
 Write-Step "Smoke test embedded runtime"
 $EmbeddedExe = Join-Path $EmbeddedPython "python.exe"
