@@ -191,7 +191,7 @@ def install() -> None:
     emit("STATUS:NVIDIA runtime установлен. Проверяю доступность GPU…")
     os.environ["PATH"] = str(RUNTIME_BIN) + os.pathsep + os.environ.get("PATH", "")
     try:
-        os.add_dll_directory(str(RUNTIME_BIN))
+        dll_directory = os.add_dll_directory(str(RUNTIME_BIN))
         import ctranslate2
 
         count = ctranslate2.get_cuda_device_count()
