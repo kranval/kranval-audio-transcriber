@@ -44,7 +44,7 @@ The 1.3.0 build has been tested. Its single Setup EXE is **139,464,200 bytes (13
 
 The public installer is being held while bundled binary-component licenses and the optional CUDA runtime source are reviewed. The older [Windows 1.2.0 release](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) is incomplete and must not be installed.
 
-See the [Windows installation guide](docs/INSTALL_WINDOWS_EN.md) for the current technical requirements and release status.
+See the [Windows installation guide](docs/INSTALL_WINDOWS_EN.md) and [Windows 1.3.0 release audit](docs/WINDOWS-RELEASE-AUDIT.md) for requirements and the remaining release checks.
 
 ## Local processing and privacy
 
