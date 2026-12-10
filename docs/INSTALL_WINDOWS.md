@@ -12,6 +12,8 @@ Download one file from [GitHub Releases](https://github.com/kranval/kranval-audi
 
 The main installer contains the app, embedded CPython, the CPU inference engine (Faster-Whisper/CTranslate2), and media decoding libraries (PyAV). It does not contain PyTorch, CUDA, cuDNN, FFmpeg.exe, or speech-model weights.
 
+The measured 1.3.0 preview Setup is **132.76 MiB**; a fresh installation uses about **530 MiB**. Model weights are downloaded separately (the Base model used for testing was about **141 MiB**).
+
 Install per-user in the default folder or choose another location. A Start menu shortcut and uninstaller entry are created. On first launch the app checks for Microsoft Visual C++ Redistributable x64 and prompts for the official Microsoft runtime only when needed.
 
 ### Download a speech model
@@ -41,6 +43,8 @@ Uninstall through **Windows Settings → Apps → Installed apps → kranval aud
 - `kranval-audio-1.3.0-windows-x64-setup.exe`
 
 В основной установщик входят программа, встроенный CPython, CPU-движок Faster-Whisper/CTranslate2 и библиотеки чтения медиа PyAV. В нём нет PyTorch, CUDA, cuDNN, отдельного ffmpeg.exe и весов моделей.
+
+Измеренный размер preview-установщика 1.3.0 — **132,76 МиБ**, после чистой установки программа занимает около **530 МиБ**. Веса моделей скачиваются отдельно (проверенная модель Base — около **141 МиБ**).
 
 Установка выполняется для текущего пользователя. Можно оставить предложенную папку или выбрать другую. Создаются ярлык в меню «Пуск» и запись для удаления. При первом запуске приложение проверяет Microsoft Visual C++ Redistributable x64 и предлагает установить официальный компонент Microsoft, только если он действительно нужен.
 
