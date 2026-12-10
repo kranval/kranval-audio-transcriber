@@ -35,6 +35,8 @@ Download the platform-specific files from [GitHub Releases](https://github.com/k
 
 ### Windows 10/11 x64 — preview 1.2.0
 
+> **Windows preview upload is incomplete. Do not install from the release page yet.** The required BIN volumes and NVIDIA assets have not all been uploaded. The release page is marked accordingly; wait until the complete asset list is present.
+
 There are two Windows editions. Choose one; do not download both.
 
 **CPU edition — recommended if you do not need NVIDIA CUDA**
