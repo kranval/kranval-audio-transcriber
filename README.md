@@ -9,10 +9,10 @@
 | Platform | macOS 14+ · Apple Silicon (M1 or newer); Windows 10/11 x64 |
 |---|---|
 | macOS build | 1.1.0 |
-| Windows preview | 1.2.0 |
+| Windows preview | 1.3.0 |
 | Interfaces | SwiftUI (macOS), PySide6 (Windows) |
 | Recognition | Whisper on both platforms; Qwen3-ASR (MLX) on macOS |
-| Acceleration | MLX on Apple Silicon; NVIDIA CUDA 11.8 or CPU on Windows |
+| Acceleration | MLX on Apple Silicon; optional NVIDIA CUDA 12 or CPU on Windows |
 | Runtime | Bundled CPython 3.12 |
 
 [Русская версия README](README_RU.md)
@@ -25,7 +25,7 @@
 - In-app model downloads with progress reporting and cache validation.
 - Russian, English and automatic language detection.
 - Edit the transcript, copy it, or save UTF-8 TXT beside the source file.
-- Built-in FFmpeg handles audio and video formats.
+- PyAV reads audio and video formats without a separate FFmpeg.exe.
 - Local transcription after the selected model has downloaded.
 - NVIDIA GPU acceleration on supported Windows systems, with automatic CPU fallback when CUDA or free VRAM is unavailable.
 
@@ -33,36 +33,15 @@
 
 Download the platform-specific files from [GitHub Releases](https://github.com/kranval/kranval-audio-transcriber/releases).
 
-### Windows 10/11 x64 — preview 1.2.0
+### Windows 10/11 x64 — preview 1.3.0
 
-> **Windows preview upload is incomplete. Do not install from the release page yet.** The required BIN volumes and NVIDIA assets have not all been uploaded. The release page is marked accordingly; wait until the complete asset list is present.
+Download one file: **kranval-audio-1.3.0-windows-x64-setup.exe**. The main installer contains the app, embedded CPython, Faster-Whisper/CTranslate2 CPU runtime and PyAV media decoding. It does not include PyTorch, CUDA, cuDNN, FFmpeg.exe or model weights.
 
-There are two Windows editions. Choose one; do not download both.
+After installation, choose a speech model and download it from the app. Models are stored in the user's Hugging Face cache.
 
-**CPU edition — recommended if you do not need NVIDIA CUDA**
-- Download **kranval-audio-1.2.0-windows-x64-cpu-setup.exe**
-- Download **kranval-audio-1.2.0-windows-x64-cpu-setup-1.bin**
-- Download **SHA256SUMS.txt**
-- Total download: about **279 MiB**. Installed application: about **0.89 GB**.
+NVIDIA acceleration is optional. When an NVIDIA GPU is detected, click **Connect NVIDIA**. The app uses compatible CUDA 12 / cuDNN 8 libraries already available on the system, or downloads a separate runtime component (about 447 MiB) when needed. CTranslate2 4.4.x requires NVIDIA driver **528.33 or newer**. Without the add-on or a compatible driver, recognition continues on CPU.
 
-This edition runs Whisper on the CPU and works without an NVIDIA GPU or CUDA driver.
-
-**NVIDIA edition — for CUDA acceleration**
-- Download **kranval-audio-1.2.0-windows-x64-setup.exe**
-- Download **kranval-audio-1.2.0-windows-x64-setup-1.bin**
-- Download **kranval-audio-1.2.0-windows-x64-setup-2.bin**
-- Download **SHA256SUMS.txt**
-- Total download: about **2.47 GB**. Installed application: about **4.73 GB**.
-
-This edition includes PyTorch with CUDA 11.8. It detects a compatible NVIDIA GPU and uses it when the selected model fits in available VRAM. It falls back to CPU when CUDA is unavailable or the model does not fit.
-
-Open the [Windows 1.2.0 preview release](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) and download the complete file set for the edition you chose. Keep the Setup executable and every matching .bin file together in the same folder. Run the Setup executable; the .bin files are required data volumes and must not be renamed or moved during installation.
-
-Both editions install per-user under LocalAppData Programs, create a Start menu shortcut and register an uninstaller. Administrator rights are not normally required. On first launch, the app may request UAC permission to install or update the official Microsoft Visual C++ x64 runtime included in the package.
-
-Speech-model weights are not included. Choose a model after the first launch and download it from the app. Whisper Small is selected by default and is a balanced choice for most recordings. On a 4 GB NVIDIA card such as the GTX 1650, use the NVIDIA edition with Whisper Small. Larger models need more VRAM; the app falls back to CPU when they do not fit.
-
-The Setup files are not signed with a kranval publisher certificate. Windows SmartScreen may therefore show an unknown-publisher warning. Verify downloaded files against SHA256SUMS.txt before running them. Do not disable Microsoft Defender or Windows security globally.
+The app installs per-user, creates a Start menu shortcut and registers an uninstaller. Microsoft Visual C++ Redistributable x64 is checked at first launch. Setup is not signed with a kranval publisher certificate; SmartScreen may therefore show an unknown-publisher warning. Verify its SHA256 against `SHA256SUMS.txt` and do not disable Windows security globally.
 
 See the [Windows installation and build guide](Windows/README.md).
 
