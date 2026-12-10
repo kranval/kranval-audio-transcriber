@@ -15,6 +15,7 @@ from pathlib import Path
 
 WHISPER_MODELS = {
     "whisper-base": "base",
+    "whisper-small": "small",
     "whisper-medium": "medium",
     "whisper-large": "large-v3",
     "whisper-turbo": "turbo",
@@ -85,16 +86,29 @@ def transcribe(source: Path, engine: str, language: str) -> str:
 
         model_name = WHISPER_MODELS[engine]
         emit(f"STATUS:Загружаю Whisper {model_name}…")
-        # The platform shell can request CUDA without changing macOS defaults.
-        requested_device = os.environ.get("KRANVAL_WHISPER_DEVICE", "").lower()
-        if requested_device not in {"cpu", "cuda"}:
-            requested_device = ""
-        if requested_device:
-            model = whisper.load_model(model_name, device=requested_device)
-            use_fp16 = requested_device == "cuda"
+        # The desktop shell makes a VRAM-aware choice before starting this process.
+        # Always pass an explicit device: Whisper otherwise auto-selects CUDA and can
+        # fail on a GPU that has a driver but insufficient free VRAM for this model.
+        requested_device = os.environ.get("KRANVAL_WHISPER_DEVICE", "cpu").lower()
+        device = requested_device if requested_device in {"cpu", "cuda"} else "cpu"
+        import torch
+
+        if device == "cuda" and not torch.cuda.is_available():
+            emit("STATUS:CUDA недоступна, переключаюсь на CPU…")
+            device = "cpu"
+
+        if device == "cuda":
+            gpu_name = os.environ.get("KRANVAL_GPU_NAME", torch.cuda.get_device_name(0))
+            emit(f"STATUS:Использую NVIDIA GPU: {gpu_name}")
         else:
-            model = whisper.load_model(model_name)
-            use_fp16 = False
+            reason = os.environ.get("KRANVAL_DEVICE_REASON", "")
+            if reason:
+                emit(f"STATUS:Использую CPU: {reason}")
+            else:
+                emit("STATUS:Использую CPU")
+
+        model = whisper.load_model(model_name, device=device)
+        use_fp16 = device == "cuda"
 
         options = {"fp16": use_fp16, "verbose": False}
         if language != "auto":
