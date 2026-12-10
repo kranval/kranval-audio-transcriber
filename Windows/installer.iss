@@ -1,5 +1,5 @@
 #define MyAppName "kranval audio"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.3.0"
 #define MyAppPublisher "kranval"
 #define MyAppURL "https://github.com/kranval/kranval-audio-transcriber"
 #define MyAppExeName "kranval audio.exe"
@@ -21,15 +21,12 @@ ArchitecturesInstallIn64BitMode=x64os
 UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=..\dist\installer
-OutputBaseFilename=kranval-audio-1.2.0-windows-x64-setup
+OutputBaseFilename=kranval-audio-1.3.0-windows-x64-setup
 SetupLogging=yes
 WizardStyle=modern
-Compression=lzma2/fast
+Compression=lzma2/ultra64
 CompressionThreads=2
 SolidCompression=yes
-DiskSpanning=yes
-DiskSliceSize=1800000000
-SlicesPerDisk=1
 CloseApplications=yes
 RestartApplications=no
 UsePreviousAppDir=yes
