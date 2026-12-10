@@ -1,28 +1,23 @@
 [CmdletBinding()]
 param(
     [string]$PythonVersion = "3.12.10",
-    [switch]$SkipFFmpeg,
-    [switch]$SkipInstaller,
-    [switch]$CpuOnly
+    [switch]$SkipInstaller
 )
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $BuildDir = Join-Path $Root "build\windows"
-$Variant = if ($CpuOnly) { "cpu" } else { "cuda" }
-$AppFolderName = if ($CpuOnly) { "kranval audio-cpu" } else { "kranval audio" }
+$Variant = "CPU base + optional NVIDIA runtime"
+$AppFolderName = "kranval audio"
 $StageDir = Join-Path $BuildDir $AppFolderName
 $DistDir = Join-Path $Root "dist"
 $AppDir = Join-Path $DistDir $AppFolderName
-$RequirementsFile = Join-Path $PSScriptRoot $(if ($CpuOnly) { "requirements-cpu.txt" } else { "requirements.txt" })
-$ZipOutputName = if ($CpuOnly) { "kranval-audio-windows-x64-cpu.zip" } else { "kranval-audio-windows-x64.zip" }
-$InstallerBaseName = if ($CpuOnly) { "kranval-audio-1.2.0-windows-x64-cpu-setup" } else { "kranval-audio-1.2.0-windows-x64-setup" }
+$RequirementsFile = Join-Path $PSScriptRoot "requirements.txt"
+$ZipOutputName = "kranval-audio-windows-x64.zip"
+$InstallerBaseName = "kranval-audio-1.3.0-windows-x64-setup"
 $VenvDir = Join-Path $BuildDir ".venv"
 $PythonZip = Join-Path $BuildDir "python-embed.zip"
-$FFmpegZip = Join-Path $BuildDir "ffmpeg-lgpl.zip"
 $PythonUrl = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
-$FFmpegRelease = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest"
-$FFmpegAsset = "ffmpeg-master-latest-win64-lgpl.zip"
 $VCRedistUrl = "https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9/VC_redist.x64.exe"
 $VCRedistSha256 = "9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9"
 
@@ -138,14 +133,6 @@ function Optimize-EmbeddedRuntime([string]$PackageRoot) {
         $StaticLinkLibraries | Remove-Item -Force
     }
 
-    $TorchHeaders = Join-Path $PackageRoot "torch\include"
-    if (Test-Path $TorchHeaders) {
-        $HeaderFiles = @(Get-ChildItem $TorchHeaders -File -Recurse -ErrorAction SilentlyContinue)
-        $RemovedBytes += ($HeaderFiles | Measure-Object Length -Sum).Sum
-        $RemovedFiles += $HeaderFiles.Count
-        Remove-Item $TorchHeaders -Recurse -Force
-    }
-
     # Package test suites and benchmarks are not used by the end-user application.
     $PruneDirectories = @(Get-ChildItem $PackageRoot -Directory -Recurse -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -in @("tests", "test", "benchmarks") } |
@@ -194,50 +181,6 @@ if (Test-Path (Join-Path $Root "Resources")) {
 foreach ($file in @("LICENSE", "README_RU.md")) {
     if (Test-Path (Join-Path $Root $file)) {
         Copy-Item (Join-Path $Root $file) $StageDir -Force
-    }
-}
-
-if (-not $SkipFFmpeg) {
-    Write-Step "Download and verify static LGPL FFmpeg"
-    if (-not (Test-Path $FFmpegZip)) {
-        Invoke-WebRequest -Uri "$FFmpegRelease/$FFmpegAsset" -OutFile $FFmpegZip
-    }
-    $ChecksumsFile = Join-Path $BuildDir "ffmpeg-checksums.sha256"
-    Invoke-WebRequest -Uri "$FFmpegRelease/checksums.sha256" -OutFile $ChecksumsFile
-    $ChecksumLine = Get-Content $ChecksumsFile | Where-Object { $_ -match [regex]::Escape($FFmpegAsset) } | Select-Object -First 1
-    if (-not $ChecksumLine) {
-        throw "FFmpeg asset checksum not found in the release checksum file."
-    }
-    $ExpectedHash = ($ChecksumLine -split '\s+')[0].ToLowerInvariant()
-    $ActualHash = (Get-FileHash $FFmpegZip -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($ActualHash -ne $ExpectedHash) {
-        throw "FFmpeg archive checksum mismatch. Expected $ExpectedHash, got $ActualHash."
-    }
-
-    $FFmpegExtract = Join-Path $BuildDir "ffmpeg-extract"
-    if (Test-Path $FFmpegExtract) {
-        Remove-Item $FFmpegExtract -Recurse -Force
-    }
-    Expand-Archive -LiteralPath $FFmpegZip -DestinationPath $FFmpegExtract -Force
-    $FFmpegExe = Get-ChildItem $FFmpegExtract -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
-    if (-not $FFmpegExe) {
-        throw "ffmpeg.exe not found in the FFmpeg archive."
-    }
-    Copy-Item $FFmpegExe.FullName (Join-Path $StageDir "ffmpeg.exe") -Force
-    $FFmpegLicense = Get-ChildItem $FFmpegExtract -File -Recurse |
-        Where-Object { $_.Name -match "LICENSE|COPYING|README" } |
-        Select-Object -First 5
-    if ($FFmpegLicense) {
-        $Notices = Join-Path $StageDir "ThirdPartyNotices"
-        New-Item -ItemType Directory -Force $Notices | Out-Null
-        foreach ($notice in $FFmpegLicense) {
-            Copy-Item $notice.FullName $Notices -Force
-        }
-    }
-    $FFmpegExePath = Join-Path $StageDir "ffmpeg.exe"
-    $LicenseText = cmd.exe /c "`"$FFmpegExePath`" -L 2>&1" | Out-String
-    if ($LASTEXITCODE -ne 0 -or $LicenseText -notmatch "LGPL|GNU Lesser General Public License") {
-        throw "The downloaded FFmpeg binary did not identify itself as LGPL."
     }
 }
 
@@ -308,15 +251,15 @@ Write-Step "Smoke test embedded runtime"
 $EmbeddedExe = Join-Path $EmbeddedPython "python.exe"
 $Smoke = @'
 import sys
-import torch
-import numpy
-import whisper
+import av
+import ctranslate2
+import faster_whisper
 import PySide6.QtWidgets
 print("PYTHON", sys.version)
-print("TORCH", torch.__version__)
-print("CUDA", torch.cuda.is_available())
-print("NUMPY", numpy.__version__)
-print("WHISPER", whisper.__file__)
+print("CTRANSLATE2", ctranslate2.__version__)
+print("CUDA_DEVICES", ctranslate2.get_cuda_device_count())
+print("PYAV", av.__version__)
+print("FASTER_WHISPER", faster_whisper.__version__)
 print("PYSIDE6", PySide6.QtWidgets.QApplication.__module__)
 '@
 $SmokeFile = Join-Path $BuildDir "smoke_test.py"
@@ -398,8 +341,7 @@ if (-not $SkipInstaller) {
         throw "Inno Setup 7 is required to build the installer. Install it from https://jrsoftware.org/inno-setup/downloads or use -SkipInstaller for a portable folder only."
     }
     $InstallerCompiler = $CompilerCandidates[0]
-    $InstallerScriptName = if ($CpuOnly) { "installer-cpu.iss" } else { "installer.iss" }
-    $InstallerScript = Join-Path $PSScriptRoot $InstallerScriptName
+    $InstallerScript = Join-Path $PSScriptRoot "installer.iss"
     if (-not (Test-Path $InstallerScript)) {
         throw "Windows installer script not found: $InstallerScript"
     }
@@ -422,6 +364,7 @@ if (-not $SkipInstaller) {
 Write-Host ""
 Write-Host "Build completed:" -ForegroundColor Green
 Write-Host "Variant: $Variant"
+Write-Host "GPU runtime: downloaded separately when requested"
 Write-Host "Folder: $AppDir"
 Write-Host "Portable ZIP: $ZipOutput"
 if (-not $SkipInstaller) {
