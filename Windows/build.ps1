@@ -2,15 +2,21 @@
 param(
     [string]$PythonVersion = "3.12.10",
     [switch]$SkipFFmpeg,
-    [switch]$SkipInstaller
+    [switch]$SkipInstaller,
+    [switch]$CpuOnly
 )
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $BuildDir = Join-Path $Root "build\windows"
-$StageDir = Join-Path $BuildDir "kranval audio"
+$Variant = if ($CpuOnly) { "cpu" } else { "cuda" }
+$AppFolderName = if ($CpuOnly) { "kranval audio-cpu" } else { "kranval audio" }
+$StageDir = Join-Path $BuildDir $AppFolderName
 $DistDir = Join-Path $Root "dist"
-$AppDir = Join-Path $DistDir "kranval audio"
+$AppDir = Join-Path $DistDir $AppFolderName
+$RequirementsFile = Join-Path $PSScriptRoot $(if ($CpuOnly) { "requirements-cpu.txt" } else { "requirements.txt" })
+$ZipOutputName = if ($CpuOnly) { "kranval-audio-windows-x64-cpu.zip" } else { "kranval-audio-windows-x64.zip" }
+$InstallerBaseName = if ($CpuOnly) { "kranval-audio-1.2.0-windows-x64-cpu-setup" } else { "kranval-audio-1.2.0-windows-x64-setup" }
 $VenvDir = Join-Path $BuildDir ".venv"
 $PythonZip = Join-Path $BuildDir "python-embed.zip"
 $FFmpegZip = Join-Path $BuildDir "ffmpeg-lgpl.zip"
@@ -110,23 +116,71 @@ Set-Content -Path $PthFile.FullName -Value $PthLines -Encoding ASCII
 $SitePackages = Join-Path $EmbeddedPython "Lib\site-packages"
 New-Item -ItemType Directory -Force $SitePackages | Out-Null
 
-Write-Step "Install application Python packages into the embedded runtime"
+Write-Step "Install application Python packages into the embedded runtime ($Variant)"
+if (-not (Test-Path $RequirementsFile)) {
+    throw "Requirements file not found: $RequirementsFile"
+}
 Invoke-Checked $BuildPython @(
     "-m", "pip", "install", "--no-build-isolation", "--target", $SitePackages,
-    "-r", (Join-Path $PSScriptRoot "requirements.txt")
+    "-r", $RequirementsFile
 )
 
-# PyTorch wheels include static .lib files used only to link custom C++ extensions.
-# The ASR runtime loads the corresponding DLLs and never needs these linker artifacts.
-$TorchLibDirectory = Join-Path $SitePackages "torch\lib"
-if (Test-Path $TorchLibDirectory) {
-    $StaticLinkLibraries = @(Get-ChildItem $TorchLibDirectory -Filter "*.lib" -File -Recurse)
+function Optimize-EmbeddedRuntime([string]$PackageRoot) {
+    $RemovedBytes = 0
+    $RemovedFiles = 0
+
+    # Static .lib files and C++ headers are only needed to build/link extensions.
+    # This application runs prebuilt Python modules and DLLs.
+    $StaticLinkLibraries = @(Get-ChildItem $PackageRoot -Filter "*.lib" -File -Recurse -ErrorAction SilentlyContinue)
     if ($StaticLinkLibraries.Count -gt 0) {
-        $StaticLinkBytes = ($StaticLinkLibraries | Measure-Object Length -Sum).Sum
+        $RemovedBytes += ($StaticLinkLibraries | Measure-Object Length -Sum).Sum
+        $RemovedFiles += $StaticLinkLibraries.Count
         $StaticLinkLibraries | Remove-Item -Force
-        Write-Host ("Removed {0} static linker libraries ({1:N0} MiB) not required by the runtime." -f $StaticLinkLibraries.Count, ($StaticLinkBytes / 1MB))
     }
+
+    $TorchHeaders = Join-Path $PackageRoot "torch\include"
+    if (Test-Path $TorchHeaders) {
+        $HeaderFiles = @(Get-ChildItem $TorchHeaders -File -Recurse -ErrorAction SilentlyContinue)
+        $RemovedBytes += ($HeaderFiles | Measure-Object Length -Sum).Sum
+        $RemovedFiles += $HeaderFiles.Count
+        Remove-Item $TorchHeaders -Recurse -Force
+    }
+
+    # Package test suites and benchmarks are not used by the end-user application.
+    $PruneDirectories = @(Get-ChildItem $PackageRoot -Directory -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -in @("tests", "test", "benchmarks") } |
+        Sort-Object { $_.FullName.Length } -Descending)
+    foreach ($Directory in $PruneDirectories) {
+        if (Test-Path $Directory.FullName) {
+            $Files = @(Get-ChildItem $Directory.FullName -File -Recurse -ErrorAction SilentlyContinue)
+            $RemovedBytes += ($Files | Measure-Object Length -Sum).Sum
+            $RemovedFiles += $Files.Count
+            Remove-Item $Directory.FullName -Recurse -Force
+        }
+    }
+
+    # Bytecode caches are regenerated automatically when modules are imported.
+    $CacheDirectories = @(Get-ChildItem $PackageRoot -Directory -Filter "__pycache__" -Recurse -ErrorAction SilentlyContinue |
+        Sort-Object { $_.FullName.Length } -Descending)
+    foreach ($Directory in $CacheDirectories) {
+        if (Test-Path $Directory.FullName) {
+            $Files = @(Get-ChildItem $Directory.FullName -File -Recurse -ErrorAction SilentlyContinue)
+            $RemovedBytes += ($Files | Measure-Object Length -Sum).Sum
+            $RemovedFiles += $Files.Count
+            Remove-Item $Directory.FullName -Recurse -Force
+        }
+    }
+    $LooseBytecode = @(Get-ChildItem $PackageRoot -File -Filter "*.pyc" -Recurse -ErrorAction SilentlyContinue)
+    if ($LooseBytecode.Count -gt 0) {
+        $RemovedBytes += ($LooseBytecode | Measure-Object Length -Sum).Sum
+        $RemovedFiles += $LooseBytecode.Count
+        $LooseBytecode | Remove-Item -Force
+    }
+
+    Write-Host ("Runtime cleanup removed {0} development/cache files ({1:N0} MiB)." -f $RemovedFiles, ($RemovedBytes / 1MB))
 }
+
+Optimize-EmbeddedRuntime -PackageRoot $SitePackages
 
 Write-Step "Copy app source"
 Copy-Item (Join-Path $Root "Backend") (Join-Path $StageDir "Backend") -Recurse -Force
@@ -270,12 +324,15 @@ Set-Content -Path $SmokeFile -Value $Smoke -Encoding UTF8
 $env:PYTHONNOUSERSITE = "1"
 Invoke-Checked $EmbeddedExe @($SmokeFile)
 
+# Imports in the smoke test can recreate __pycache__ folders.
+Optimize-EmbeddedRuntime -PackageRoot $SitePackages
+
 Write-Step "Publish build folder"
 if (Test-Path $AppDir) {
     Remove-Item $AppDir -Recurse -Force
 }
 Move-Item -LiteralPath $StageDir -Destination $AppDir
-$ZipOutput = Join-Path $DistDir "kranval-audio-windows-x64.zip"
+$ZipOutput = Join-Path $DistDir $ZipOutputName
 if (Test-Path $ZipOutput) {
     Remove-Item $ZipOutput -Force
 }
@@ -341,14 +398,15 @@ if (-not $SkipInstaller) {
         throw "Inno Setup 7 is required to build the installer. Install it from https://jrsoftware.org/inno-setup/downloads or use -SkipInstaller for a portable folder only."
     }
     $InstallerCompiler = $CompilerCandidates[0]
-    $InstallerScript = Join-Path $PSScriptRoot "installer.iss"
+    $InstallerScriptName = if ($CpuOnly) { "installer-cpu.iss" } else { "installer.iss" }
+    $InstallerScript = Join-Path $PSScriptRoot $InstallerScriptName
     if (-not (Test-Path $InstallerScript)) {
         throw "Windows installer script not found: $InstallerScript"
     }
     Invoke-Checked $InstallerCompiler @($InstallerScript)
     $InstallerOutput = Join-Path $DistDir "installer"
     $InstallerAssets = @(Get-ChildItem $InstallerOutput -File |
-        Where-Object { $_.Name -like "kranval-audio-1.2.0-windows-x64-setup*" })
+        Where-Object { $_.Name -like "$InstallerBaseName*" })
     if ($InstallerAssets.Count -lt 2) {
         throw "The Inno Setup installer output is incomplete."
     }
@@ -363,6 +421,7 @@ if (-not $SkipInstaller) {
 
 Write-Host ""
 Write-Host "Build completed:" -ForegroundColor Green
+Write-Host "Variant: $Variant"
 Write-Host "Folder: $AppDir"
 Write-Host "Portable ZIP: $ZipOutput"
 if (-not $SkipInstaller) {
