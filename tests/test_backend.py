@@ -69,8 +69,8 @@ class BackendTests(unittest.TestCase):
         fake_torch = types.SimpleNamespace(cuda=fake_cuda)
         audio = np.zeros(16_000, dtype=np.float32)
 
-        with patch.object(backend, "load_normalized_audio", return_value=audio), \\
-             patch.dict(sys.modules, {"whisper": fake_whisper, "torch": fake_torch}), \\
+        with patch.object(backend, "load_normalized_audio", return_value=audio), \
+             patch.dict(sys.modules, {"whisper": fake_whisper, "torch": fake_torch}), \
              patch.dict("os.environ", {"KRANVAL_WHISPER_DEVICE": "cuda", "KRANVAL_GPU_NAME": "NVIDIA GeForce GTX 1650"}):
             result = backend.transcribe(self.wav, "whisper-small", "Russian")
 
@@ -88,8 +88,8 @@ class BackendTests(unittest.TestCase):
         fake_torch = types.SimpleNamespace(cuda=fake_cuda)
         audio = np.zeros(16_000, dtype=np.float32)
 
-        with patch.object(backend, "load_normalized_audio", return_value=audio), \\
-             patch.dict(sys.modules, {"whisper": fake_whisper, "torch": fake_torch}), \\
+        with patch.object(backend, "load_normalized_audio", return_value=audio), \
+             patch.dict(sys.modules, {"whisper": fake_whisper, "torch": fake_torch}), \
              patch.dict("os.environ", {"KRANVAL_WHISPER_DEVICE": "cuda"}):
             result = backend.transcribe(self.wav, "whisper-small", "auto")
 
