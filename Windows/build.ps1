@@ -222,7 +222,8 @@ if ($Version -lt [version]"14.40.0.0") {
 }
 $Python = Join-Path $AppRoot "python\pythonw.exe"
 $Script = Join-Path $AppRoot "Windows\kranval_audio.py"
-Start-Process -FilePath $Python -ArgumentList @($Script) -WorkingDirectory $AppRoot
+$ScriptArgument = '"' + $Script + '"'
+Start-Process -FilePath $Python -ArgumentList $ScriptArgument -WorkingDirectory $AppRoot
 '@
 Set-Content -Path (Join-Path $StageDir "Start.ps1") -Value $StartPs1 -Encoding UTF8
 
