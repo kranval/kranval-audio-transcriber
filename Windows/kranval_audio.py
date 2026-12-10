@@ -618,6 +618,7 @@ class MainWindow(QMainWindow):
             return
 
         environment.insert("PATH", str(runtime_dir) + os.pathsep + environment.value("PATH"))
+        environment.insert("KRANVAL_CUDA_RUNTIME", str(runtime_dir))
         environment.insert("KRANVAL_WHISPER_DEVICE", "cuda")
         environment.insert("KRANVAL_GPU_NAME", gpu_name)
         self.accelerator_label.setText(f"GPU: {gpu_name} · CUDA 12")
