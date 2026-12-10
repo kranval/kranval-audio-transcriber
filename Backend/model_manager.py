@@ -210,8 +210,13 @@ def download_qwen(code: str) -> None:
 
 
 def main():
+    if len(sys.argv) == 2 and sys.argv[1] == "status-all":
+        for model_code in (*WHISPER_MODELS.keys(), *QWEN_MODELS.keys()):
+            status(model_code)
+        return
+
     if len(sys.argv) != 3:
-        emit("ERROR:Использование: model_manager.py status|download model")
+        emit("ERROR:Использование: model_manager.py status-all|status|download model")
         raise SystemExit(2)
 
     action, code = sys.argv[1:3]

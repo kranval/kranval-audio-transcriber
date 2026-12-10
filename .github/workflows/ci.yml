@@ -24,6 +24,7 @@ jobs:
 
       - name: Validate Python
         run: |
+          python -m pip install numpy==2.5.5
           python -m py_compile Backend/backend.py Backend/model_manager.py
           python -m unittest discover -s tests -v
 
@@ -35,15 +36,14 @@ jobs:
 
       - name: Validate shell scripts
         run: |
-          zsh -n Scripts/run_transcription.sh
-          zsh -n Scripts/manage_model.sh
-          zsh -n Scripts/bootstrap_dev.sh
+          zsh -n Scripts/build_python_runtime.sh
+          zsh -n Scripts/build_ffmpeg.sh
+          zsh -n Scripts/prune_embedded_python.sh
           zsh -n Scripts/build_app.sh
           zsh -n Scripts/build_whisper_wheel.sh
           zsh -n Scripts/package_dmg.sh
           zsh -n Scripts/release.sh
           zsh -n Scripts/release_unsigned.sh
-          zsh -n Scripts/install_runtime.command
 
       - name: Validate app metadata
         run: plutil -lint Resources/Info.plist.template
@@ -58,8 +58,12 @@ jobs:
             -framework SwiftUI \
             -framework AppKit \
             -framework UniformTypeIdentifiers \
+            -framework AVFoundation \
+            -framework CoreMedia \
+            -framework AudioToolbox \
             Sources/KranvalApp.swift \
-            -o /tmp/kranval-ci
+            Sources/AudioConverter.swift \
+            -o /tmp/kranval-audio-ci
 
       - name: Check whitespace errors
         run: git diff --check

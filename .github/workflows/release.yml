@@ -82,6 +82,9 @@ jobs:
             --keychain "$KRANVAL_NOTARY_KEYCHAIN"
           rm -f "$KEY_FILE" "$RUNNER_TEMP/kranval-developer-id.p12"
 
+      - name: Install source-signature verification tool
+        run: brew install gnupg
+
       - name: Set up Python for SBOM generation
         uses: actions/setup-python@v7
         with:
@@ -93,7 +96,7 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "dist/kranval-$(tr -d '[:space:]' < VERSION)-AppleSilicon.dmg" "dist/kranval-$(tr -d '[:space:]' < VERSION)-sbom.cdx.json" "dist/SHA256SUMS.txt" --title "kranval $GITHUB_REF_NAME" --generate-notes --verify-tag
+        run: gh release create "$GITHUB_REF_NAME" "dist/kranval-audio-$(tr -d '[:space:]' < VERSION)-AppleSilicon.dmg" "dist/kranval-audio-$(tr -d '[:space:]' < VERSION)-sbom.cdx.json" "dist/ffmpeg-8.1.4-source.tar.xz" "dist/SHA256SUMS.txt" --title "kranval audio $GITHUB_REF_NAME" --generate-notes --verify-tag
 
       - name: Remove temporary signing keychain
         if: always()

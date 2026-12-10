@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDisplayName</key>
-    <string>kranval</string>
+    <string>kranval audio</string>
     <key>CFBundleExecutable</key>
-    <string>kranval</string>
+    <string>kranvalAudio</string>
     <key>CFBundleIdentifier</key>
     <string>com.kranval.audio-transcriber</string>
     <key>CFBundleName</key>
-    <string>kranval</string>
+    <string>kranval audio</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

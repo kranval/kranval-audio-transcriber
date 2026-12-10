@@ -1,33 +1,34 @@
 # Privacy
 
-kranval is designed for local transcription on the user's Mac.
+kranval audio performs transcription locally on the Mac after the selected model has been downloaded.
 
-## Media files
+## What stays on the Mac
 
-- Audio and video selected in the app are processed locally.
-- Source recordings are not uploaded to kranval servers or a transcription API.
-- The resulting UTF-8 text file is saved next to the source recording.
-- The app does not include analytics, advertising, user accounts, or telemetry.
+- Source audio and video files are opened and decoded locally through AVFoundation.
+- Audio normalization, inference and transcript generation run locally.
+- Generated TXT transcripts are saved beside the source file when the user requests transcription.
+- Model weights and runtime caches are stored in the user's home directory.
 
-## Network connections
+## Network access
 
-Network access is used for installation and optional model downloads:
+The app connects to model distribution services only when a user requests a model download:
 
-- Homebrew downloads Python and FFmpeg when the user runs the dependency installer.
-- Whisper model files are downloaded from the model host configured by OpenAI Whisper.
-- Qwen3-ASR model files are downloaded from Hugging Face Hub.
-- Standard package hosts are contacted when Python dependencies are installed or updated.
+- OpenAI-hosted Whisper model files.
+- Hugging Face Hub for Qwen3-ASR model snapshots.
 
-These connections transfer software and model files. They are not used to upload the user's source recordings.
+kranval audio does not upload source recordings or generated transcripts to a transcription API. It does not include analytics, telemetry or advertising SDKs.
 
-## Local storage
+## Runtime and local storage
 
-- Application runtime and Python environment: ~/Library/Application Support/kranval/
-- Whisper model cache: ~/.cache/whisper/
-- Qwen model cache: Hugging Face Hub's standard local cache.
+The CPython runtime and recognition dependencies are embedded in kranval audio.app. No global Python, Homebrew or FFmpeg installation is performed. The app does not modify system Python or other package-manager environments.
 
-The user can remove downloaded models or the application support directory at any time. Removing model caches means the models must be downloaded again before they can be used.
+Model caches use the standard engine locations:
 
-## Changes
+- Whisper: ~/.cache/whisper
+- Qwen: Hugging Face Hub cache in ~/.cache/huggingface/hub
 
-This notice describes the current 1.0.0 release candidate. Any future feature that changes data collection, remote processing, or network behavior must update this document before release.
+Temporary normalized audio is written to a per-job folder under the macOS temporary directory and removed when transcription finishes or is cancelled.
+
+## Data retention
+
+The user controls the source files, downloaded model caches and transcript files. Uninstalling the app does not automatically delete model caches or transcripts; these can be removed separately by the user.

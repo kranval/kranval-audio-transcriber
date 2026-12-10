@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
+import AVFoundation
 
 @main
 struct KranvalApp: App {
@@ -27,6 +28,8 @@ struct MainView: View {
     @State private var progress = 0.0
     @State private var progressDetail = ""
     @State private var process: Process?
+    @State private var audioPreparation: AudioPreparationSession?
+    @State private var preparingAudio = false
     @State private var statusProcess: Process?
     @State private var outputURL: URL?
     @State private var showImporter = false
@@ -40,14 +43,41 @@ struct MainView: View {
 
     private var runtimeDirectory: URL {
         if let resources = Bundle.main.resourceURL {
-            let bundled = resources.appendingPathComponent("kranval-support", isDirectory: true)
-            if FileManager.default.fileExists(
-                atPath: bundled.appendingPathComponent("run_transcription.sh").path
-            ) {
+            let bundled = resources.appendingPathComponent("kranval-audio-support", isDirectory: true)
+            if FileManager.default.fileExists(atPath: bundled.appendingPathComponent("backend.py").path) {
                 return bundled
             }
         }
         return appSupport
+    }
+
+    private var embeddedPythonRoot: URL {
+        let resources = Bundle.main.resourceURL
+            ?? Bundle.main.bundleURL.appendingPathComponent("Contents/Resources", isDirectory: true)
+        return resources.appendingPathComponent("embedded-python", isDirectory: true)
+    }
+
+    private var pythonExecutable: URL? {
+        let bundled = embeddedPythonRoot.appendingPathComponent("bin/python3.12")
+        return FileManager.default.isExecutableFile(atPath: bundled.path) ? bundled : nil
+    }
+
+    private var ffmpegExecutable: URL {
+        Bundle.main.bundleURL
+            .appendingPathComponent("Contents/Helpers/ffmpeg", isDirectory: false)
+    }
+
+    private func pythonEnvironment() -> [String: String] {
+        var environment = ProcessInfo.processInfo.environment
+        environment["PYTHONNOUSERSITE"] = "1"
+        environment["PYTHONDONTWRITEBYTECODE"] = "1"
+        if FileManager.default.isExecutableFile(atPath: embeddedPythonRoot.appendingPathComponent("bin/python3.12").path) {
+            environment["PYTHONPATH"] = embeddedPythonRoot.appendingPathComponent("site-packages", isDirectory: true).path
+        }
+        let bundledBin = embeddedPythonRoot.appendingPathComponent("bin").path
+        let existingPath = environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+        environment["PATH"] = "\(bundledBin):\(existingPath)"
+        return environment
     }
 
     private var modelDescription: String {
@@ -118,7 +148,7 @@ struct MainView: View {
         }
         .fileImporter(
             isPresented: $showImporter,
-            allowedContentTypes: [.audio, .movie, .mpeg4Movie, .mp3, .wav],
+            allowedContentTypes: supportedMediaTypes,
             allowsMultipleSelection: false
         ) { result in
             switch result {
@@ -159,7 +189,7 @@ struct MainView: View {
                 .frame(width: 42, height: 42)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 3) {
-                Text("kranval")
+                Text("kranval audio")
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(.primary)
                 Text("Локальная расшифровка аудио и видео")
@@ -177,6 +207,12 @@ struct MainView: View {
         .padding(.vertical, 13)
     }
 
+    private var supportedMediaTypes: [UTType] {
+        let extendedTypes = ["flac", "ogg", "opus", "mkv", "avi", "webm", "m4v", "aiff", "caf"]
+            .compactMap { UTType(filenameExtension: $0) }
+        return [.audio, .movie, .mpeg4Movie, .mp3, .wav] + extendedTypes
+    }
+
     private var uploadArea: some View {
         Button {
             showImporter = true
@@ -191,7 +227,7 @@ struct MainView: View {
                         .font(.headline)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Text("MP3 · WAV · M4A · MP4 · MOV · FLAC и другие форматы")
+                    Text("MP3 · WAV · M4A · MP4 · MOV · FLAC · OGG · OPUS · MKV")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -424,7 +460,7 @@ struct MainView: View {
 
     private var footer: some View {
         HStack {
-            Text("kranval · файлы обрабатываются на этом Mac")
+            Text("kranval audio · файлы обрабатываются на этом Mac")
             Spacer()
             Text("macOS · Apple Silicon")
         }
@@ -449,17 +485,143 @@ struct MainView: View {
             return
         }
         guard let file = selectedFile else { return }
+        guard pythonExecutable != nil else {
+            errorText = "В комплекте приложения не найден встроенный Python. Переустанови kranval audio."
+            return
+        }
 
-        let script = runtimeDirectory.appendingPathComponent("run_transcription.sh")
-        guard FileManager.default.fileExists(atPath: script.path) else {
-            errorText = "Не найден обработчик распознавания. Переустанови kranval или проверь комплектность приложения."
+        let backend = runtimeDirectory.appendingPathComponent("backend.py")
+        guard FileManager.default.fileExists(atPath: backend.path) else {
+            errorText = "Не найден обработчик распознавания. Переустанови kranval audio."
             return
         }
 
         let scoped = file.startAccessingSecurityScopedResource()
+        let temporaryDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kranvalAudio", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let normalizedAudio = temporaryDirectory.appendingPathComponent("audio.wav")
+        let outputFile = file.deletingPathExtension().appendingPathExtension("txt")
+        do {
+            try FileManager.default.createDirectory(
+                at: temporaryDirectory,
+                withIntermediateDirectories: true
+            )
+        } catch {
+            if scoped { file.stopAccessingSecurityScopedResource() }
+            errorText = error.localizedDescription
+            return
+        }
+
+        let session = AudioPreparationSession()
+        audioPreparation = session
+        preparingAudio = true
+        running = true
+        cancelledByUser = false
+        progress = 0
+        progressDetail = "Подготовка аудио…"
+        status = "Подготавливаю аудио для распознавания…"
+
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                do {
+                    try AudioConverter.convertToWav(
+                        input: file,
+                        output: normalizedAudio,
+                        onReaderCreated: { session.attach($0) },
+                        onProgress: { value in
+                            DispatchQueue.main.async {
+                                guard self.audioPreparation === session else { return }
+                                self.progress = min(0.12, max(0, value * 0.12))
+                                self.progressDetail = "Подготовка аудио…"
+                            }
+                        }
+                    )
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    if session.isCancelled { throw CancellationError() }
+                    DispatchQueue.main.async {
+                        guard self.audioPreparation === session else { return }
+                        self.status = "Использую дополнительный декодер…"
+                        self.progressDetail = "Подготовка аудио…"
+                    }
+                    try AudioConverter.convertWithFFmpeg(
+                        input: file,
+                        output: normalizedAudio,
+                        executable: self.ffmpegExecutable,
+                        session: session
+                    )
+                }
+                if session.isCancelled { throw CancellationError() }
+
+                DispatchQueue.main.async {
+                    guard self.audioPreparation === session else {
+                        if scoped { file.stopAccessingSecurityScopedResource() }
+                        try? FileManager.default.removeItem(at: temporaryDirectory)
+                        return
+                    }
+                    if session.isCancelled {
+                        self.audioPreparation = nil
+                        self.preparingAudio = false
+                        self.running = false
+                        if scoped { file.stopAccessingSecurityScopedResource() }
+                        try? FileManager.default.removeItem(at: temporaryDirectory)
+                        self.status = "Подготовка аудио отменена"
+                        return
+                    }
+                    self.audioPreparation = nil
+                    self.preparingAudio = false
+                    self.status = "Аудио подготовлено. Запускаю распознавание…"
+                    self.launchTranscriptionProcess(
+                        backend: backend,
+                        normalizedAudio: normalizedAudio,
+                        outputFile: outputFile,
+                        temporaryDirectory: temporaryDirectory,
+                        sourceFile: file,
+                        securityScoped: scoped
+                    )
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    if self.audioPreparation === session {
+                        self.audioPreparation = nil
+                        self.preparingAudio = false
+                        self.running = false
+                        if scoped { file.stopAccessingSecurityScopedResource() }
+                        try? FileManager.default.removeItem(at: temporaryDirectory)
+                        if error is CancellationError {
+                            self.status = "Подготовка аудио отменена"
+                        } else {
+                            self.status = "Не удалось подготовить аудио"
+                            self.errorText = error.localizedDescription
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func launchTranscriptionProcess(
+        backend: URL,
+        normalizedAudio: URL,
+        outputFile: URL,
+        temporaryDirectory: URL,
+        sourceFile: URL,
+        securityScoped: Bool
+    ) {
+        guard let python = pythonExecutable else {
+            if securityScoped { sourceFile.stopAccessingSecurityScopedResource() }
+            try? FileManager.default.removeItem(at: temporaryDirectory)
+            running = false
+            errorText = "Не найден встроенный Python. Переустанови kranval audio."
+            return
+        }
+
         let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        task.arguments = [script.path, file.path, model, language]
+        task.executableURL = python
+        task.arguments = [backend.path, normalizedAudio.path, model, language, outputFile.path]
+        task.environment = pythonEnvironment()
 
         let pipe = Pipe()
         task.standardOutput = pipe
@@ -511,7 +673,7 @@ struct MainView: View {
                         continue
                     }
 
-                    // Строка tqdm: 20%|...| 8388/42506 [00:59<04:19, ...]
+                    // Whisper tqdm: 20%|...| 8388/42506 [00:59<04:19, ...]
                     if let percentRange = line.range(
                         of: #"^\s*\d{1,3}%"#,
                         options: .regularExpression
@@ -538,7 +700,7 @@ struct MainView: View {
                             }
 
                             DispatchQueue.main.async {
-                                progress = normalized
+                                progress = 0.12 + normalized * 0.88
                                 progressDetail = detail
                             }
                         }
@@ -550,13 +712,13 @@ struct MainView: View {
         task.terminationHandler = { finishedTask in
             pipe.fileHandleForReading.readabilityHandler = nil
             outputQueue.sync {}
-
-            if scoped { file.stopAccessingSecurityScopedResource() }
+            if securityScoped { sourceFile.stopAccessingSecurityScopedResource() }
+            try? FileManager.default.removeItem(at: temporaryDirectory)
 
             DispatchQueue.main.async {
                 running = false
+                preparingAudio = false
                 process = nil
-
                 if finishedTask.terminationStatus == 0 {
                     progress = 1
                     progressDetail = "Завершено"
@@ -570,14 +732,11 @@ struct MainView: View {
         do {
             try task.run()
             process = task
-            running = true
-            progress = 0
-            progressDetail = ""
-            status = "Запускаю движок…"
-            transcript = ""
-            outputURL = nil
         } catch {
-            if scoped { file.stopAccessingSecurityScopedResource() }
+            if securityScoped { sourceFile.stopAccessingSecurityScopedResource() }
+            try? FileManager.default.removeItem(at: temporaryDirectory)
+            running = false
+            process = nil
             errorText = error.localizedDescription
         }
     }
@@ -668,15 +827,20 @@ struct MainView: View {
         onLine: @escaping (String) -> Void,
         onExit: @escaping (Int32) -> Void
     ) -> Process? {
-        let script = runtimeDirectory.appendingPathComponent("manage_model.sh")
+        let script = runtimeDirectory.appendingPathComponent("model_manager.py")
         guard FileManager.default.fileExists(atPath: script.path) else {
-            errorText = "Не найден менеджер моделей kranval."
+            errorText = "Не найден менеджер моделей kranval audio."
             return nil
         }
 
+        guard let python = pythonExecutable else {
+            errorText = "Не найден встроенный Python. Переустанови kranval audio."
+            return nil
+        }
         let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        task.executableURL = python
         task.arguments = [script.path] + arguments
+        task.environment = pythonEnvironment()
 
         let pipe = Pipe()
         task.standardOutput = pipe
@@ -720,6 +884,11 @@ struct MainView: View {
     }
 
     private func stopProcess() {
+        if preparingAudio {
+            status = "Отменяю подготовку аудио…"
+            audioPreparation?.cancel()
+            return
+        }
         if downloadingModel {
             cancelledByUser = true
             status = "Отменяю загрузку…"

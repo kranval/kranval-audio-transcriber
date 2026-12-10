@@ -1,13 +1,25 @@
 # Third-party notices
 
-kranval is distributed under the MIT License. Third-party components retain their own licenses. This document identifies the principal runtime components used by the application; dependencies are installed on the user's Mac by the dependency installer and are not copied as third-party binaries into the kranval app bundle.
+kranval audio is distributed under the MIT License. Third-party components retain their own licenses. This release embeds a portable CPython runtime and Python packages in the application bundle. Media decoding uses AVFoundation supplied by macOS first, then the bundled FFmpeg 8.1.4 helper as a fallback.
 
-## Direct runtime components
+## Embedded Python runtime
 
 | Component | Version | Purpose | License |
 |---|---:|---|---|
-| [OpenAI Whisper](https://github.com/openai/whisper) | 20240930 | Speech recognition code and model weights | MIT |
-| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr) | 0.4.4 | Qwen3-ASR implementation for Apple MLX | Apache-2.0 |
+| [Python Build Standalone](https://github.com/astral-sh/python-build-standalone) | 20261208 | Portable CPython distribution used in the app bundle | MPL-2.0 |
+| [CPython](https://www.python.org/) | 3.12.16 | Embedded Python interpreter and standard library | PSF-2.0 and bundled component notices |
+
+The Python Build Standalone MPL-2.0 license and the CPython LICENSE.txt are included in kranval audio.app under Contents/Resources/Legal. The upstream Python Build Standalone source is available at the project URL above. The CPython license file includes notices for Python and bundled standard-library components.
+
+## Direct recognition components
+
+| Component | Version | Purpose | License |
+|---|---:|---|---|
+| [OpenAI Whisper](https://github.com/openai/whisper) | 20240930 | Whisper speech-recognition engine | MIT |
+| [mlx](https://github.com/ml-explore/mlx) | 0.32.5 | Apple Silicon machine-learning framework | MIT |
+| [mlx-metal](https://github.com/ml-explore/mlx) | 0.32.5 | MLX Metal GPU backend | MIT |
+| [mlx-qwen3-asr](https://github.com/moona3k/mlx-qwen3-asr) | 0.4.4 | Qwen3-ASR implementation for MLX | Apache-2.0 |
+| [PyTorch](https://pytorch.org/) | 2.15.0 | Whisper tensor and neural-network runtime | Apache-2.0 and bundled third-party licenses |
 | [Hugging Face Hub](https://github.com/huggingface/huggingface_hub) | 2.6.0 | Qwen model downloads and local cache | Apache-2.0 |
 
 ## Model weights
@@ -22,7 +34,7 @@ Model files are downloaded only after the user selects a model. Model weights ar
 
 ## Pinned Python runtime dependency licenses
 
-The public installer uses the tested lock for Apple Silicon, macOS 14+, and Python 3.12 in requirements.lock.txt. License expressions below are taken from the installed package metadata; where metadata lists multiple expressions, all remain applicable. Each installed distribution also retains its own LICENSE and bundled third-party notices.
+The exact Apple Silicon / macOS 14+ / Python 3.12 dependency set is pinned in requirements.lock.txt. License expressions below are taken from the installed package metadata; where metadata lists multiple expressions, all remain applicable. Each distribution retains its license metadata and bundled notices inside the app bundle.
 
 | Package | Version | License metadata |
 |---|---:|---|
@@ -52,26 +64,24 @@ The public installer uses the tested lock for Apple Silicon, macOS 14+, and Pyth
 | setuptools | 84.2.1 | MIT |
 | sympy | 1.14.0 | BSD |
 | tiktoken | 0.14.0 | MIT |
-| torch | 2.15.0 | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT |
 | truststore | 0.10.5 | MIT |
 | typing-extensions | 4.16.0 | PSF-2.0 |
 | urllib3 | 2.8.0 | MIT |
 | wheel | 0.48.0 | MIT |
 
-This lock is specific to Apple Silicon, macOS 14+, and Python 3.12. Do not copy these version or license assumptions to another platform's dependency set without rechecking the installed distributions. The Python package installer fetches each dependency from its configured package index; the packages are not embedded in kranval.app or the release DMG.
+PyTorch's package metadata lists additional licenses for bundled components (Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, BSL-1.0, ISC, MIT and Zlib). Their notices remain in the bundled package metadata.
 
-The Whisper 20240930 source archive imports pkg_resources.parse_requirements during wheel generation. The install scripts use setuptools 84.2.1 and a minimal build-only compatibility shim for that function; no vulnerable legacy setuptools version is installed. The temporary wheel-builder and shim are removed after the wheel is created.
+## Native and fallback media decoding
 
-## FFmpeg
+kranval audio uses Apple's AVFoundation and CoreMedia frameworks first to read audio tracks from supported media files. When AVFoundation cannot decode a selected file, the app invokes a bundled FFmpeg helper and converts the first audio stream to mono 16 kHz PCM for recognition.
 
-FFmpeg is a separate executable installed by the user through Homebrew; it is not included in the kranval app bundle or release DMG. The Homebrew FFmpeg formula currently identifies its build as GPL-3.0-or-later. FFmpeg upstream is generally LGPL-2.1-or-later, with optional GPL components changing the license of a configured build. See:
+| Component | Version | Purpose | License |
+|---|---:|---|---|
+| [FFmpeg](https://ffmpeg.org/) | 8.1.4 | Bundled fallback media decoder for additional audio/video formats | LGPL-2.1-or-later |
 
-- https://formulae.brew.sh/formula/ffmpeg
-- https://ffmpeg.org/legal.html
-
-kranval launches the separately installed ffmpeg executable as an external process; it does not link FFmpeg libraries into the app.
+FFmpeg is built from the unmodified official FFmpeg source archive for Apple Silicon / macOS 14+. The build disables GPL, nonfree and version3 components and verifies the corresponding configuration flags are set to zero. The application includes the LGPL 2.1 license and build configuration under Contents/Resources/Legal. The exact upstream source archive (`ffmpeg-8.1.4-source.tar.xz`) is published with each GitHub release.
 
 ## Notices and source code
 
-The application bundle and release DMG include this notice and the project LICENSE. Third-party packages and model files are fetched from their respective upstream distribution services. Their copyright and license terms are not replaced by the kranval license.
+The application bundle includes this notice, the project LICENSE, the CPython license file, the Python Build Standalone MPL-2.0 license, the FFmpeg LGPL 2.1 license and FFmpeg build configuration. Third-party Python wheels retain their distribution license metadata and license files. Model files are fetched from their respective upstream services when requested by the user.

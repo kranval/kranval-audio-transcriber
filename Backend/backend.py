@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""kranval local audio and video transcription backend."""
+"""Local ASR backend for kranval audio.
+
+The macOS shell converts supported media through AVFoundation to mono 16 kHz
+PCM WAV before starting this process. Both ASR engines then receive an in-memory
+float32 waveform; no external FFmpeg executable is required.
+"""
 
 from __future__ import annotations
 
 import sys
 import traceback
+import wave
 from pathlib import Path
 
 WHISPER_MODELS = {
@@ -22,20 +28,46 @@ QWEN_REVISIONS = {
     "qwen17": "7278e1e70fe206f11671096ffdd38061171dd6e5",
 }
 QWEN_ALLOW_PATTERNS = ["*.json", "*.safetensors", "*.txt", "*.model"]
+SAMPLE_RATE = 16_000
 
 
 def emit(message: str) -> None:
     print(message, flush=True)
 
 
+def load_normalized_audio(source: Path):
+    """Load the app's normalized mono/16 kHz/16-bit PCM WAV as float32."""
+    import numpy as np
+
+    try:
+        with wave.open(str(source), "rb") as wav:
+            channels = wav.getnchannels()
+            sample_width = wav.getsampwidth()
+            sample_rate = wav.getframerate()
+            frame_count = wav.getnframes()
+            if channels != 1 or sample_width != 2 or sample_rate != SAMPLE_RATE:
+                raise ValueError(
+                    "Временный аудиофайл имеет неверный формат. "
+                    "Ожидается mono PCM 16 bit / 16 kHz."
+                )
+            raw = wav.readframes(frame_count)
+    except (wave.Error, EOFError) as exc:
+        raise ValueError(f"Не удалось прочитать подготовленный WAV: {exc}") from exc
+
+    if not raw:
+        raise ValueError("В выбранном файле не найден аудиосигнал.")
+    return np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+
+
 def transcribe(source: Path, engine: str, language: str) -> str:
+    audio = load_normalized_audio(source)
+
     if engine in QWEN_MODELS:
         from mlx_qwen3_asr import transcribe as qwen_transcribe
+        from huggingface_hub import snapshot_download
 
         model_id = QWEN_MODELS[engine]
         emit(f"STATUS:Загружаю {model_id}…")
-        from huggingface_hub import snapshot_download
-
         model_path = snapshot_download(
             repo_id=model_id,
             revision=QWEN_REVISIONS[engine],
@@ -45,7 +77,7 @@ def transcribe(source: Path, engine: str, language: str) -> str:
         options = {"model": model_path, "verbose": True}
         if language != "auto":
             options["language"] = language
-        result = qwen_transcribe(str(source), **options)
+        result = qwen_transcribe(audio, **options)
         return result.text if hasattr(result, "text") else str(result)
 
     if engine in WHISPER_MODELS:
@@ -58,34 +90,33 @@ def transcribe(source: Path, engine: str, language: str) -> str:
         if language != "auto":
             options["language"] = "ru" if language == "Russian" else "en"
         emit("STATUS:Распознаю запись…")
-        result = model.transcribe(str(source), **options)
+        result = model.transcribe(audio, **options)
         return result.get("text", "").strip()
 
     raise ValueError(f"Неизвестная модель распознавания: {engine}")
 
 
 def main() -> int:
-    if len(sys.argv) != 4:
-        emit("ERROR:Использование: backend.py <file> <model> <language>")
+    if len(sys.argv) not in (4, 5):
+        emit("ERROR:Использование: backend.py <normalized.wav> <model> <language> [output.txt]")
         return 2
 
     source = Path(sys.argv[1]).expanduser().resolve()
     engine = sys.argv[2]
     language = sys.argv[3]
+    output = Path(sys.argv[4]).expanduser().resolve() if len(sys.argv) == 5 else source.with_suffix(".txt")
 
     if not source.is_file():
-        emit("STATUS:Файл не найден")
+        emit("STATUS:Подготовленный аудиофайл не найден")
         return 2
-
     if engine not in WHISPER_MODELS and engine not in QWEN_MODELS:
         emit(f"ERROR:Неизвестная модель: {engine}")
         return 2
 
-    output = source.with_suffix(".txt")
-
     try:
-        emit("STATUS:Подготовка аудио…")
+        emit("STATUS:Загружаю аудиоданные…")
         text = transcribe(source, engine, language).strip()
+        output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text + "\n", encoding="utf-8")
         emit(f"OUTPUT:{output}")
         emit("RESULT:" + text.replace("\n", " "))
