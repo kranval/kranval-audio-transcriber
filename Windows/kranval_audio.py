@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+from functools import lru_cache
 import sys
 import subprocess
 import time
@@ -512,6 +513,7 @@ class MainWindow(QMainWindow):
         self._start_process("backend", arguments)
 
     @staticmethod
+    @lru_cache(maxsize=1)
     def _nvidia_driver() -> tuple[str, tuple[int, int]] | None:
         candidates = [
             "nvidia-smi",
