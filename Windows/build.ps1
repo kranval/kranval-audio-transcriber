@@ -182,6 +182,83 @@ foreach ($file in @("launcher.py", "kranval_audio.py", "gpu_runtime.py")) {
 if (Test-Path (Join-Path $Root "Resources")) {
     Copy-Item (Join-Path $Root "Resources") (Join-Path $StageDir "Resources") -Recurse -Force
 }
+
+Write-Step "Generate multi-size Windows application icon"
+$IconSource = Join-Path $Root "Resources\kranval-icon.png"
+$IconPath = Join-Path $BuildDir "kranval-icon.ico"
+if (-not (Test-Path $IconSource)) {
+    throw "Application icon source not found: $IconSource"
+}
+Add-Type -AssemblyName System.Drawing
+$SourceImage = [System.Drawing.Bitmap]::new($IconSource)
+$IconEntries = @()
+try {
+    $CropSize = [Math]::Min($SourceImage.Width, $SourceImage.Height)
+    $CropX = [int](($SourceImage.Width - $CropSize) / 2)
+    $CropY = [int](($SourceImage.Height - $CropSize) / 2)
+    foreach ($IconSize in @(16, 24, 32, 48, 64, 128, 256)) {
+        $Bitmap = [System.Drawing.Bitmap]::new(
+            $IconSize, $IconSize, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb
+        )
+        try {
+            $Graphics = [System.Drawing.Graphics]::FromImage($Bitmap)
+            try {
+                $Graphics.Clear([System.Drawing.Color]::Transparent)
+                $Graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                $Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+                $Graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+                $Destination = [System.Drawing.Rectangle]::new(0, 0, $IconSize, $IconSize)
+                $Source = [System.Drawing.Rectangle]::new($CropX, $CropY, $CropSize, $CropSize)
+                $Graphics.DrawImage($SourceImage, $Destination, $Source, [System.Drawing.GraphicsUnit]::Pixel)
+            } finally {
+                $Graphics.Dispose()
+            }
+            $Stream = [System.IO.MemoryStream]::new()
+            try {
+                $Bitmap.Save($Stream, [System.Drawing.Imaging.ImageFormat]::Png)
+                $IconEntries += ,([pscustomobject]@{ Size = $IconSize; Bytes = [byte[]]$Stream.ToArray() })
+            } finally {
+                $Stream.Dispose()
+            }
+        } finally {
+            $Bitmap.Dispose()
+        }
+    }
+} finally {
+    $SourceImage.Dispose()
+}
+$IconStream = [System.IO.File]::Open($IconPath, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+try {
+    $Writer = [System.IO.BinaryWriter]::new($IconStream)
+    try {
+        $Writer.Write([UInt16]0)
+        $Writer.Write([UInt16]1)
+        $Writer.Write([UInt16]$IconEntries.Count)
+        $ImageOffset = 6 + (16 * $IconEntries.Count)
+        foreach ($Entry in $IconEntries) {
+            $Dimension = if ($Entry.Size -eq 256) { [byte]0 } else { [byte]$Entry.Size }
+            $Writer.Write($Dimension)
+            $Writer.Write($Dimension)
+            $Writer.Write([byte]0)
+            $Writer.Write([byte]0)
+            $Writer.Write([UInt16]1)
+            $Writer.Write([UInt16]32)
+            $Writer.Write([UInt32]$Entry.Bytes.Length)
+            $Writer.Write([UInt32]$ImageOffset)
+            $ImageOffset += $Entry.Bytes.Length
+        }
+        foreach ($Entry in $IconEntries) {
+            $Writer.Write($Entry.Bytes)
+        }
+    } finally {
+        $Writer.Dispose()
+    }
+} finally {
+    $IconStream.Dispose()
+}
+Copy-Item $IconPath (Join-Path (Join-Path $StageDir "Resources") "kranval-icon.ico") -Force
+Write-Host "Created icon: $IconPath ($((Get-Item $IconPath).Length) bytes; 7 sizes)."
+
 foreach ($file in @("LICENSE", "README_RU.md")) {
     if (Test-Path (Join-Path $Root $file)) {
         Copy-Item (Join-Path $Root $file) $StageDir -Force
@@ -245,6 +322,7 @@ Write-Step "Build native Windows launcher executable"
 Invoke-Checked $BuildPython @(
     "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--noconsole",
     "--name", "kranval audio",
+    "--icon", $IconPath,
     "--distpath", $StageDir,
     "--workpath", (Join-Path $BuildDir "pyinstaller-work"),
     "--specpath", $BuildDir,
