@@ -107,14 +107,30 @@ def transcribe(source: Path, engine: str, language: str) -> str:
             else:
                 emit("STATUS:Использую CPU")
 
-        model = whisper.load_model(model_name, device=device)
-        use_fp16 = device == "cuda"
-
-        options = {"fp16": use_fp16, "verbose": False}
+        options = {"fp16": device == "cuda", "verbose": False}
         if language != "auto":
             options["language"] = "ru" if language == "Russian" else "en"
-        emit("STATUS:Распознаю запись…")
-        result = model.transcribe(audio, **options)
+
+        model = None
+        try:
+            model = whisper.load_model(model_name, device=device)
+            emit("STATUS:Распознаю запись…")
+            result = model.transcribe(audio, **options)
+        except RuntimeError as exc:
+            is_cuda_oom = device == "cuda" and (
+                "out of memory" in str(exc).lower()
+                or "cuda error: out of memory" in str(exc).lower()
+            )
+            if not is_cuda_oom:
+                raise
+            emit("STATUS:Не хватает видеопамяти. Повторяю распознавание на CPU…")
+            del model
+            torch.cuda.empty_cache()
+            device = "cpu"
+            options["fp16"] = False
+            model = whisper.load_model(model_name, device="cpu")
+            result = model.transcribe(audio, **options)
+
         return result.get("text", "").strip()
 
     raise ValueError(f"Неизвестная модель распознавания: {engine}")
