@@ -167,7 +167,8 @@ if (-not $SkipFFmpeg) {
             Copy-Item $notice.FullName $Notices -Force
         }
     }
-    $LicenseText = & (Join-Path $StageDir "ffmpeg.exe") -L 2>&1 | Out-String
+    $FFmpegExePath = Join-Path $StageDir "ffmpeg.exe"
+    $LicenseText = cmd.exe /c "`"$FFmpegExePath`" -L 2>&1" | Out-String
     if ($LASTEXITCODE -ne 0 -or $LicenseText -notmatch "LGPL") {
         throw "The downloaded FFmpeg binary did not identify itself as LGPL."
     }
