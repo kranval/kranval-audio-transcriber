@@ -255,7 +255,47 @@ $ZipOutput = Join-Path $DistDir "kranval-audio-windows-x64.zip"
 if (Test-Path $ZipOutput) {
     Remove-Item $ZipOutput -Force
 }
-Compress-Archive -Path (Join-Path $AppDir "*") -DestinationPath $ZipOutput -CompressionLevel Optimal
+Add-Type -AssemblyName System.IO.Compression
+    $ZipFileStream = [System.IO.File]::Open($ZipOutput, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+    try {
+        $ZipArchive = [System.IO.Compression.ZipArchive]::new(
+            $ZipFileStream,
+            [System.IO.Compression.ZipArchiveMode]::Create,
+            $false
+        )
+        try {
+            $FileCount = 0
+            foreach ($SourceFile in [System.IO.Directory]::EnumerateFiles(
+                $AppDir, "*", [System.IO.SearchOption]::AllDirectories
+            )) {
+                $RelativePath = $SourceFile.Substring($AppDir.Length).TrimStart([char[]]"\/").Replace("\", "/")
+                $Entry = $ZipArchive.CreateEntry(
+                    $RelativePath,
+                    [System.IO.Compression.CompressionLevel]::NoCompression
+                )
+                $InputStream = [System.IO.File]::OpenRead($SourceFile)
+                try {
+                    $EntryStream = $Entry.Open()
+                    try {
+                        $InputStream.CopyTo($EntryStream, 1048576)
+                    } finally {
+                        $EntryStream.Dispose()
+                    }
+                } finally {
+                    $InputStream.Dispose()
+                }
+                $FileCount++
+                if (($FileCount % 1000) -eq 0) {
+                    Write-Host "Archived $FileCount files..."
+                }
+            }
+        } finally {
+            $ZipArchive.Dispose()
+        }
+    } finally {
+        $ZipFileStream.Dispose()
+    }
+    Write-Host "Created archive with $FileCount files (stored, no recompression)."
 
 Write-Host ""
 Write-Host "Build completed:" -ForegroundColor Green
