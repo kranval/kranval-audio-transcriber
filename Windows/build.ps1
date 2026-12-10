@@ -73,6 +73,10 @@ if (-not $HostPython) {
 }
 
 New-Item -ItemType Directory -Force $BuildDir, $DistDir | Out-Null
+$BuildTempDir = Join-Path $BuildDir "temp"
+New-Item -ItemType Directory -Force $BuildTempDir | Out-Null
+$env:TEMP = $BuildTempDir
+$env:TMP = $BuildTempDir
 if (-not (Test-Path (Join-Path $VenvDir "Scripts\python.exe"))) {
     Invoke-Checked $HostPython (@($HostPythonArgs) + @("-m", "venv", $VenvDir))
 }
@@ -116,7 +120,7 @@ if (-not (Test-Path $RequirementsFile)) {
     throw "Requirements file not found: $RequirementsFile"
 }
 Invoke-Checked $BuildPython @(
-    "-m", "pip", "install", "--no-build-isolation", "--target", $SitePackages,
+    "-m", "pip", "install", "--no-build-isolation", "--no-compile", "--target", $SitePackages,
     "-r", $RequirementsFile
 )
 
