@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Local ASR backend for kranval audio.
 
-The macOS shell converts supported media through AVFoundation to mono 16 kHz
-PCM WAV before starting this process. Both ASR engines then receive an in-memory
-float32 waveform; no external FFmpeg executable is required.
+The desktop shell converts media to mono 16 kHz PCM WAV before starting this
+process. Both ASR engines receive an in-memory float32 waveform.
 """
 
 from __future__ import annotations
 
+import os
 import sys
 import traceback
 import wave
@@ -36,7 +36,7 @@ def emit(message: str) -> None:
 
 
 def load_normalized_audio(source: Path):
-    """Load the app's normalized mono/16 kHz/16-bit PCM WAV as float32."""
+    """Load mono/16 kHz/16-bit PCM WAV as float32."""
     import numpy as np
 
     try:
@@ -85,8 +85,18 @@ def transcribe(source: Path, engine: str, language: str) -> str:
 
         model_name = WHISPER_MODELS[engine]
         emit(f"STATUS:Загружаю Whisper {model_name}…")
-        model = whisper.load_model(model_name)
-        options = {"fp16": False, "verbose": False}
+        # The platform shell can request CUDA without changing macOS defaults.
+        requested_device = os.environ.get("KRANVAL_WHISPER_DEVICE", "").lower()
+        if requested_device not in {"cpu", "cuda"}:
+            requested_device = ""
+        if requested_device:
+            model = whisper.load_model(model_name, device=requested_device)
+            use_fp16 = requested_device == "cuda"
+        else:
+            model = whisper.load_model(model_name)
+            use_fp16 = False
+
+        options = {"fp16": use_fp16, "verbose": False}
         if language != "auto":
             options["language"] = "ru" if language == "Russian" else "en"
         emit("STATUS:Распознаю запись…")
