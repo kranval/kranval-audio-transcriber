@@ -169,7 +169,7 @@ if (-not $SkipFFmpeg) {
     }
     $FFmpegExePath = Join-Path $StageDir "ffmpeg.exe"
     $LicenseText = cmd.exe /c "`"$FFmpegExePath`" -L 2>&1" | Out-String
-    if ($LASTEXITCODE -ne 0 -or $LicenseText -notmatch "LGPL") {
+    if ($LASTEXITCODE -ne 0 -or $LicenseText -notmatch "LGPL|GNU Lesser General Public License") {
         throw "The downloaded FFmpeg binary did not identify itself as LGPL."
     }
 }
