@@ -15,6 +15,8 @@ MODEL_REPOS = {
     "whisper-large": ("Systran/faster-whisper-large-v3", "edaa852ec7e145841d8ffdb056a99866b5f0a478"),
     "whisper-turbo": ("mobiuslabsgmbh/faster-whisper-large-v3-turbo", "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf"),
 }
+_CUDA_DLL_HANDLES: list[object] = []
+
 MODEL_LABELS = {
     "whisper-base": "Base",
     "whisper-small": "Small",
@@ -111,6 +113,15 @@ def transcribe(source: Path, engine: str, language: str) -> str:
     model_path = model_path_for(engine)
     requested_device = os.environ.get("KRANVAL_WHISPER_DEVICE", "cpu").lower()
     device = "cuda" if requested_device == "cuda" else "cpu"
+
+    if device == "cuda":
+        runtime_dir = os.environ.get("KRANVAL_CUDA_RUNTIME")
+        if runtime_dir:
+            try:
+                _CUDA_DLL_HANDLES.append(os.add_dll_directory(runtime_dir))
+            except OSError as exc:
+                emit(f"STATUS:Не удалось добавить каталог CUDA DLL ({exc}). Переключаюсь на CPU…")
+                device = "cpu"
 
     if device == "cuda":
         try:
