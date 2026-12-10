@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 import sys
-import tempfile
+import subprocess
 import time
 from pathlib import Path
 
@@ -105,7 +104,8 @@ def format_duration(seconds: int) -> str:
 ROOT = project_root()
 BACKEND = ROOT / "Backend" / "backend.py"
 MODEL_MANAGER = ROOT / "Backend" / "model_manager.py"
-FFMPEG = ROOT / "ffmpeg.exe"
+CUDA_RUNTIME_BIN = ROOT / "runtime" / "cuda12" / "bin"
+CUDA_DRIVER_MINIMUM = (528, 33)
 WORKER_PYTHON = ROOT / "python" / "python.exe"
 if not WORKER_PYTHON.is_file():
     WORKER_PYTHON = Path(sys.executable)
@@ -125,7 +125,6 @@ class MainWindow(QMainWindow):
 
         self.source: Path | None = None
         self.output: Path | None = None
-        self.temp_dir: Path | None = None
         self.process: QProcess | None = None
         self.process_kind: str | None = None
         self.output_buffer = ""
@@ -248,6 +247,9 @@ class MainWindow(QMainWindow):
         self.run_button = QPushButton("Распознать")
         self.run_button.setObjectName("primaryButton")
         self.run_button.clicked.connect(self._start_transcription)
+        self.gpu_button = QPushButton("Подключить NVIDIA")
+        self.gpu_button.setObjectName("secondaryButton")
+        self.gpu_button.clicked.connect(self._install_gpu_runtime)
         self.stop_button = QPushButton("Остановить")
         self.stop_button.setObjectName("dangerButton")
         self.stop_button.clicked.connect(self._cancel_process)
@@ -260,6 +262,7 @@ class MainWindow(QMainWindow):
 
         actions.addWidget(self.download_button)
         actions.addWidget(self.run_button)
+        actions.addWidget(self.gpu_button)
         actions.addWidget(self.stop_button)
         actions.addStretch()
         actions.addWidget(self.open_button)
@@ -483,101 +486,139 @@ class MainWindow(QMainWindow):
         if not self.model_ready.get(self._selected_model(), False):
             QMessageBox.information(self, APP_NAME, "Сначала загрузи выбранную модель.")
             return
-        if not FFMPEG.is_file():
-            QMessageBox.critical(self, APP_NAME, "В сборке не найден ffmpeg.exe.")
-            return
 
-        self.cancel_requested = False
+        self.output = self.source.with_suffix(".txt")
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
-        self.progress_detail.setText("Подготовка аудио…")
+        self.progress_detail.setText("Открываю медиафайл…")
         self._reset_eta()
-        self.temp_dir = Path(tempfile.mkdtemp(prefix="kranval-audio-"))
-        wav_path = self.temp_dir / "audio.wav"
-        self.output = self.source.with_suffix(".txt")
-        arguments = [
-            "-hide_banner",
-            "-nostdin",
-            "-y",
-            "-i",
-            str(self.source),
-            "-map",
-            "0:a:0",
-            "-vn",
-            "-ac",
-            "1",
-            "-ar",
-            "16000",
-            "-c:a",
-            "pcm_s16le",
-            "-f",
-            "wav",
-            "-progress",
-            "pipe:1",
-            "-nostats",
-            str(wav_path),
-        ]
-        self.status_label.setText("Подготавливаю аудио…")
-        self._start_process("ffmpeg", arguments, str(FFMPEG))
+        self._start_backend()
 
     def _start_backend(self) -> None:
-        assert self.temp_dir and self.output
+        assert self.source and self.output
         self.progress_bar.setRange(0, 100)
-        self.progress_bar.setValue(12)
+        self.progress_bar.setValue(0)
         self.status_label.setText("Загружаю модель и подготавливаю распознавание…")
         self.progress_detail.setText("Оценка времени появится после начала распознавания")
         self._reset_eta()
         self.eta_timer.start()
         arguments = [
             str(BACKEND),
-            str(self.temp_dir / "audio.wav"),
+            str(self.source),
             self._selected_model(),
             str(self.language_combo.currentData()),
             str(self.output),
         ]
         self._start_process("backend", arguments)
 
+    @staticmethod
+    def _nvidia_driver() -> tuple[str, tuple[int, int]] | None:
+        candidates = [
+            "nvidia-smi",
+            r"C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe",
+        ]
+        for executable in candidates:
+            try:
+                result = subprocess.run(
+                    [executable, "--query-gpu=name,driver_version", "--format=csv,noheader"],
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    check=True,
+                )
+                first = result.stdout.strip().splitlines()[0]
+                name, version = [part.strip() for part in first.split(",", 1)]
+                pieces = version.split(".")
+                driver = (int(pieces[0]), int(pieces[1]) if len(pieces) > 1 else 0)
+                return name, driver
+            except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+                continue
+        return None
+
+    @staticmethod
+    def _system_cuda_runtime() -> Path | None:
+        candidates = [Path(part.strip('"')) for part in os.environ.get("PATH", "").split(os.pathsep) if part]
+        toolkit_root = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "NVIDIA GPU Computing Toolkit" / "CUDA"
+        if toolkit_root.is_dir():
+            for version_dir in toolkit_root.glob("v12.*"):
+                candidates.append(version_dir / "bin")
+
+        for folder in candidates:
+            if (
+                folder.is_dir()
+                and (folder / "cublas64_12.dll").is_file()
+                and (folder / "cudnn64_8.dll").is_file()
+            ):
+                return folder
+        return None
+
+    def _cuda_runtime_dir(self) -> Path | None:
+        if (
+            CUDA_RUNTIME_BIN.is_dir()
+            and (CUDA_RUNTIME_BIN / "cublas64_12.dll").is_file()
+            and (CUDA_RUNTIME_BIN / "cudnn64_8.dll").is_file()
+        ):
+            return CUDA_RUNTIME_BIN
+        return self._system_cuda_runtime()
+
+    def _install_gpu_runtime(self) -> None:
+        if not self._runtime_ok():
+            return
+        detected = self._nvidia_driver()
+        if detected is None:
+            QMessageBox.information(
+                self,
+                APP_NAME,
+                "NVIDIA GPU или nvidia-smi не обнаружены. Программа продолжит работать на CPU.",
+            )
+            return
+        _gpu_name, driver = detected
+        if driver < CUDA_DRIVER_MINIMUM:
+            QMessageBox.warning(
+                self,
+                APP_NAME,
+                "Для CUDA 12 нужен драйвер NVIDIA 528.33 или новее. "
+                f"Сейчас установлен {driver[0]}.{driver[1]}. Обнови драйвер и повтори установку.",
+            )
+            return
+        if self._cuda_runtime_dir() is not None:
+            QMessageBox.information(self, APP_NAME, "Совместимые CUDA-библиотеки уже доступны.")
+            return
+
+        script = ROOT / "Windows" / "gpu_runtime.py"
+        if not script.is_file():
+            QMessageBox.critical(self, APP_NAME, "Не найден установщик NVIDIA-компонента.")
+            return
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(0)
+        self.status_label.setText("Загружаю NVIDIA-компонент…")
+        self._start_process("gpu_install", [str(script), "install"])
+
     def _select_inference_device(self, environment: QProcessEnvironment) -> None:
-        model_code = self._selected_model()
-        required_gib = MODEL_VRAM_GIB.get(model_code, 99.0)
-        try:
-            import torch
-
-            if not torch.cuda.is_available():
-                reason = "CUDA недоступна или драйвер не поддерживает установленную сборку"
-                environment.insert("KRANVAL_WHISPER_DEVICE", "cpu")
-                environment.insert("KRANVAL_DEVICE_REASON", reason)
-                self.accelerator_label.setText("Ускорение: CPU")
-                return
-
-            gpu_name = torch.cuda.get_device_name(0)
-            free_bytes, total_bytes = torch.cuda.mem_get_info(0)
-            free_gib = free_bytes / (1024 ** 3)
-            total_gib = total_bytes / (1024 ** 3)
-            required_bytes = required_gib * (1024 ** 3)
-
-            if free_bytes >= required_bytes:
-                environment.insert("KRANVAL_WHISPER_DEVICE", "cuda")
-                environment.insert("KRANVAL_GPU_NAME", gpu_name)
-                environment.insert("KRANVAL_DEVICE_REASON", "")
-                self.accelerator_label.setText(
-                    f"Ускорение: {gpu_name} · CUDA · {free_gib:.1f}/{total_gib:.1f} ГБ свободно"
-                )
-            else:
-                reason = (
-                    f"для этой модели нужно около {required_gib:.1f} ГБ VRAM, "
-                    f"свободно {free_gib:.1f} ГБ"
-                )
-                environment.insert("KRANVAL_WHISPER_DEVICE", "cpu")
-                environment.insert("KRANVAL_DEVICE_REASON", reason)
-                self.accelerator_label.setText(
-                    f"Ускорение: CPU · недостаточно VRAM у {gpu_name}"
-                )
-        except Exception as exc:
-            reason = f"не удалось инициализировать CUDA ({exc})"
+        detected = self._nvidia_driver()
+        if detected is None:
             environment.insert("KRANVAL_WHISPER_DEVICE", "cpu")
-            environment.insert("KRANVAL_DEVICE_REASON", reason)
             self.accelerator_label.setText("Ускорение: CPU")
+            return
+
+        gpu_name, driver = detected
+        if driver < CUDA_DRIVER_MINIMUM:
+            environment.insert("KRANVAL_WHISPER_DEVICE", "cpu")
+            self.accelerator_label.setText(
+                f"CPU · требуется обновить драйвер NVIDIA ({driver[0]}.{driver[1]})"
+            )
+            return
+
+        runtime_dir = self._cuda_runtime_dir()
+        if runtime_dir is None:
+            environment.insert("KRANVAL_WHISPER_DEVICE", "cpu")
+            self.accelerator_label.setText("CPU · NVIDIA-компонент не установлен")
+            return
+
+        environment.insert("PATH", str(runtime_dir) + os.pathsep + environment.value("PATH"))
+        environment.insert("KRANVAL_WHISPER_DEVICE", "cuda")
+        environment.insert("KRANVAL_GPU_NAME", gpu_name)
+        self.accelerator_label.setText(f"GPU: {gpu_name} · CUDA 12")
 
     def _start_process(
         self,
@@ -636,7 +677,7 @@ class MainWindow(QMainWindow):
             self.status_label.setText(value)
             if value.startswith("Распознаю запись"):
                 self.progress_detail.setText("Считаю оставшееся время…")
-            elif value.startswith("Загружаю Whisper"):
+            elif value.startswith("Загружаю"):
                 self.progress_detail.setText("Загрузка модели…")
             elif value.startswith("Использую NVIDIA"):
                 self.accelerator_label.setText(value.replace("Использую NVIDIA GPU:", "GPU:"))
@@ -767,30 +808,7 @@ class MainWindow(QMainWindow):
         kind = self.process_kind
         was_cancelled = self.cancel_requested
 
-        if kind == "ffmpeg" and not was_cancelled and exit_code == 0:
-            self._cleanup_process()
-            self.progress_bar.setRange(0, 100)
-            self.progress_bar.setValue(12)
-            self._start_backend()
-            return
-
-        if kind == "ffmpeg":
-            self._reset_eta()
-            self.progress_bar.setRange(0, 100)
-            if was_cancelled:
-                self.status_label.setText("Подготовка аудио отменена")
-                self.progress_detail.setText("Остановлено")
-            else:
-                self.status_label.setText("Не удалось подготовить аудио")
-                self.progress_detail.setText("Ошибка подготовки")
-                QMessageBox.critical(
-                    self,
-                    APP_NAME,
-                    "FFmpeg не смог обработать файл. Проверь, что в записи есть аудиодорожка.",
-                )
-            self._cleanup_temp()
-
-        elif kind == "backend":
+        if kind == "backend":
             self._reset_eta()
             if was_cancelled:
                 self.status_label.setText("Распознавание остановлено")
@@ -805,7 +823,18 @@ class MainWindow(QMainWindow):
             else:
                 self.status_label.setText("Распознавание завершилось с ошибкой")
                 self.progress_detail.setText("Проверь сообщение об ошибке")
-            self._cleanup_temp()
+
+        elif kind == "gpu_install":
+            if was_cancelled:
+                self.status_label.setText("Установка NVIDIA-компонента отменена")
+            elif exit_code == 0:
+                self.status_label.setText("NVIDIA-компонент установлен")
+                self.progress_bar.setRange(0, 100)
+                self.progress_bar.setValue(100)
+                self.accelerator_label.setText("NVIDIA CUDA 12 готова")
+            else:
+                self.status_label.setText("Не удалось установить NVIDIA-компонент")
+                self.progress_detail.setText("Проверь подключение к интернету и повтори попытку")
 
         elif kind == "download":
             if was_cancelled:
@@ -868,11 +897,6 @@ class MainWindow(QMainWindow):
         self.eta_timer.stop()
         self._update_controls()
 
-    def _cleanup_temp(self) -> None:
-        if self.temp_dir:
-            shutil.rmtree(self.temp_dir, ignore_errors=True)
-        self.temp_dir = None
-
     def _update_controls(self, *_args) -> None:
         if not hasattr(self, "model_combo"):
             return
@@ -881,6 +905,8 @@ class MainWindow(QMainWindow):
         index = self.model_combo.currentIndex()
         self.model_description.setText(MODELS[index][2])
         self.choose_button.setEnabled(not busy)
+        self.gpu_button.setVisible(self._nvidia_driver() is not None)
+        self.gpu_button.setEnabled(not busy and self._nvidia_driver() is not None and self._cuda_runtime_dir() is None)
         self.model_combo.setEnabled(not busy)
         self.language_combo.setEnabled(not busy)
         ready = self.model_ready.get(selected, False)
@@ -912,7 +938,6 @@ class MainWindow(QMainWindow):
         if self.process:
             self.process.terminate()
             self.process.waitForFinished(2500)
-        self._cleanup_temp()
         event.accept()
 
 
