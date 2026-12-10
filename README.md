@@ -1,118 +1,84 @@
 # kranval audio
 
 <p align="center">
-  <img src="Resources/kranval-icon.png" alt="kranval audio icon" width="160">
+  <img src="Resources/kranval-icon.png" alt="Иконка kranval audio" width="160">
 </p>
 
-**kranval audio** is a local audio and video transcription app for macOS. Recognition runs on your Mac; source recordings are not uploaded to a cloud transcription service.
+**kranval audio** — программа для локальной расшифровки аудио- и видеофайлов. Распознавание выполняется на компьютере пользователя: исходные записи не отправляются на сервер транскрибации.
 
-| Platform | Apple Silicon (M1 or newer) · macOS 14+ |
+| Платформа | Актуальная сборка |
 |---|---|
-| Version | 1.1.0 |
-| Interface | SwiftUI |
-| Recognition | OpenAI Whisper and Qwen3-ASR (MLX) |
-| Media decoding | AVFoundation + bundled FFmpeg 8.1.4 fallback |
-| Runtime | Bundled CPython 3.12 |
+| macOS | 1.1.0 · Apple Silicon (M1 и новее) · macOS 14+ |
+| Windows | 1.3.0 · Windows 10/11 x64 · выпуск установщика готовится |
 
-[Русская версия README](README_RU.md)
+**Основной язык документации — русский.** [English documentation](README_EN.md).
 
-## Features
+## Что умеет программа
 
-- Drag-and-drop files or choose them in Finder.
-- Whisper Base, Medium, Large-v3 and Large-v3 Turbo.
-- Qwen3-ASR 0.6B and 1.7B on Apple Silicon through MLX.
-- In-app model downloads with progress reporting and cache validation.
-- Russian, English and automatic language detection.
-- Edit the transcript, copy it, or save UTF-8 TXT beside the source file.
-- AVFoundation decodes supported files first; a bundled LGPL FFmpeg fallback handles formats macOS cannot read.
-- Local transcription after the selected model has downloaded.
+- Распознаёт русскую и английскую речь; поддерживает автоматическое определение языка.
+- Принимает аудио- и видеофайлы, включая MP3, WAV, M4A, MP4, MOV, FLAC, OGG, OPUS, MKV и WEBM.
+- Позволяет выбрать модель Whisper, скачать её из интерфейса и видеть состояние загрузки.
+- Даёт отредактировать результат, скопировать текст или сохранить UTF-8 TXT рядом с исходной записью.
+- Работает локально после загрузки модели. Телеметрия и рекламные SDK не используются.
 
-## Install the app
+### Движки и платформы
 
-Download the DMG from [GitHub Releases](https://github.com/kranval/kranval-audio-transcriber/releases).
+| Платформа | Распознавание | Ускорение |
+|---|---|---|
+| macOS, Apple Silicon | Whisper; Qwen3-ASR 0.6B/1.7B | MLX / Metal |
+| Windows x64 | Faster-Whisper + CTranslate2 | CPU; дополнительно NVIDIA CUDA 12 / cuDNN 8 |
 
-1. Open the DMG.
-2. Drag **kranval audio.app** to **Applications**.
-3. Eject the DMG and launch kranval audio from Applications.
-4. On first launch, choose a recognition model and click **Download model**. The app displays download progress.
+Windows-версия не включает Qwen3-ASR/MLX. macOS-версия не использует Windows CUDA runtime.
 
-The app bundle already contains CPython, Whisper, PyTorch, MLX, Qwen3-ASR and FFmpeg 8.1.4. AVFoundation is used first; the bundled FFmpeg is an automatic fallback for formats macOS cannot decode. There is no Homebrew step, no external Python or FFmpeg installation and no Terminal installer.
+## Скачать
 
-Model weights are downloaded separately after the user chooses a model. They are large files and are intentionally not included in the DMG.
+Все официальные опубликованные файлы размещаются на странице [GitHub Releases](https://github.com/kranval/kranval-audio-transcriber/releases).
 
-### First launch and Gatekeeper
+### macOS — версия 1.1.0
 
-The unsigned public preview is ad-hoc signed and not notarized by Apple. macOS may show a security warning the first time you open it.
+[Открыть выпуск macOS 1.1.0](https://github.com/kranval/kranval-audio-transcriber/releases/tag/unsigned-v1.1.0).
 
-1. Try to open **kranval audio** once and close the warning.
-2. Open **System Settings → Privacy & Security**.
-3. In the Security section, select **Open Anyway** next to the kranval audio warning.
-4. Confirm **Open** and launch the app again.
+1. Скачай DMG.
+2. Открой образ и перетащи **kranval audio.app** в папку «Программы».
+3. При первом запуске разреши запуск в Gatekeeper по [инструкции](docs/INSTALL.md).
+4. Выбери модель в приложении и нажми «Загрузить модель».
 
-This approval applies only to kranval audio. Do not disable Gatekeeper globally. The bilingual installation guide is in docs/INSTALL.md.
+В приложение уже встроены CPython, Whisper, PyTorch, MLX, Qwen3-ASR и FFmpeg 8.1.4. Homebrew, системный Python и отдельный медиаконвертер не нужны. Веса моделей скачиваются отдельно.
 
-## Requirements
+### Windows — версия 1.3.0
 
-- Apple Silicon Mac (M1 or newer).
-- macOS 14 or newer.
-- Internet connection to download the selected recognition model.
+Сборка 1.3.0 собрана и проверена на тестовых компьютерах. Основной Setup — один EXE размером **139 464 200 байт (133,00 МиБ)**; чистая установка занимает около **530 МиБ**. Модель Base (около **141 МиБ**) скачивается отдельно.
 
-No separate runtime, package manager or media converter is required.
+Публикация установщика пока отложена до завершения проверки лицензий встроенных бинарных компонентов и источника дополнительного CUDA runtime. Поэтому я не размещаю здесь непроверенную ссылку на скачивание. Старый выпуск [Windows 1.2.0](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) помечен как неполный — его устанавливать нельзя.
 
-Model weights are stored in the user's standard caches:
+Когда выпуск 1.3.0 будет опубликован, здесь появится ссылка на одну актуальную инструкцию: [установка Windows](docs/INSTALL_WINDOWS.md).
 
-- Whisper: ~/.cache/whisper
-- Qwen: Hugging Face Hub cache in ~/.cache/huggingface
+## Как работает Windows-версия
 
-The app runtime, recordings and model weights are not committed to the source repository.
+Основной пакет включает интерфейс PySide6, встроенный CPython 3.12 и CPU-движок Faster-Whisper/CTranslate2. CUDA и веса моделей в Setup не входят. Для обычной работы достаточно CPU.
 
-## Build from source
+При наличии NVIDIA GPU можно отдельно запросить ускорение кнопкой «Подключить NVIDIA». Приложение проверяет драйвер; для CTranslate2 4.4.x нужен драйвер NVIDIA 528.33 или новее. Если подходящих CUDA 12/cuDNN 8 библиотек нет, приложение предлагает дополнительную загрузку примерно **447 МиБ**. Этот компонент не устанавливается без явного действия пользователя. При недоступности GPU распознавание остаётся на CPU.
 
-~~~bash
-git clone https://github.com/kranval/kranval-audio-transcriber.git
-cd kranval-audio-transcriber
+## Конфиденциальность
 
-Scripts/build_python_runtime.sh
-Scripts/build_app.sh
-open "build/kranval audio.app"
-~~~
+Исходные записи и готовые расшифровки не отправляются на сервер распознавания. Интернет нужен для загрузки выбранной модели и, по желанию пользователя, дополнительного runtime NVIDIA. Подробности — в [политике конфиденциальности](PRIVACY.md).
 
-The build scripts download a pinned standalone CPython runtime, build the Whisper wheel, resolve prebuilt Python dependencies for macOS 14 / Apple Silicon, and compile FFmpeg 8.1.4 from the official source with GPL, nonfree and version3 components disabled. Everything is packaged inside the app; nothing is installed globally.
+## Сборка из исходников
 
-Create a local DMG with:
+Подробные команды для разработчиков находятся в [Windows/README.md](Windows/README.md) и [CONTRIBUTING.md](CONTRIBUTING.md). macOS собирается скриптами в папке `Scripts/`; Windows — скриптом `Windows/build.ps1`.
 
-~~~bash
-Scripts/package_dmg.sh
-~~~
+## Лицензия
 
-Developer ID signing and Apple notarization are a separate optional release step. The unsigned preview does not require Apple Developer Program membership.
+Исходный код проекта распространяется по MIT. Сторонние библиотеки, бинарные runtime-компоненты и веса моделей сохраняют собственные условия лицензирования. Список компонентов и важные ограничения указаны в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Model downloads
+## Структура репозитория
 
-Choose a model in kranval audio and click **Download model**. The app checks the local cache, downloads missing files, displays progress and verifies the Whisper model checksum. Qwen models are downloaded through Hugging Face Hub using pinned revisions.
-
-Details: docs/model-downloads.md.
-
-## Privacy and licensing
-
-- Audio and video are processed locally and are not sent to a transcription server.
-- The app connects to OpenAI and Hugging Face only to download model weights.
-- kranval audio source code is distributed under the MIT License.
-- Third-party libraries and models retain their own licenses.
-
-See PRIVACY.md, LICENSE and THIRD_PARTY_NOTICES.md.
-
-## Project structure
-
-~~~text
-Sources/          SwiftUI app and AVFoundation / FFmpeg media preparation
-Backend/          Python transcription and model-management code
-Scripts/          Embedded runtime, build, packaging and release scripts
-Resources/        App metadata and source icon
-docs/             Architecture, licensing and release documentation
-.github/          CI, release automation, Dependabot and issue templates
-~~~
-
-## Contributing
-
-See CONTRIBUTING.md. Do not add recordings, transcripts, model weights, caches, personal data or credentials to the repository.
+```text
+Sources/          SwiftUI-приложение для macOS
+Backend/          Общий Python-код распознавания и управления моделями
+Scripts/          Сборка и упаковка macOS
+Windows/          Интерфейс, runtime и сборка Windows
+Resources/        Иконка и метаданные
+docs/             Инструкции, архитектура и release notes
+.github/          CI, автоматизация и шаблоны GitHub
+```
