@@ -52,7 +52,7 @@ class BackendTests(unittest.TestCase):
              patch.dict(sys.modules, {"whisper": fake_whisper}):
             result = backend.transcribe(self.wav, "whisper-medium", "Russian")
 
-        fake_whisper.load_model.assert_called_once_with("medium")
+        fake_whisper.load_model.assert_called_once_with("medium", device="cpu")
         args, kwargs = fake_model.transcribe.call_args
         self.assertIs(args[0], audio)
         self.assertEqual(kwargs, {"fp16": False, "verbose": False, "language": "ru"})
