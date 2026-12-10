@@ -115,6 +115,18 @@ Invoke-Checked $BuildPython @(
     "-r", (Join-Path $PSScriptRoot "requirements.txt")
 )
 
+# PyTorch wheels include static .lib files used only to link custom C++ extensions.
+# The ASR runtime loads the corresponding DLLs and never needs these linker artifacts.
+$TorchLibDirectory = Join-Path $SitePackages "torch\lib"
+if (Test-Path $TorchLibDirectory) {
+    $StaticLinkLibraries = @(Get-ChildItem $TorchLibDirectory -Filter "*.lib" -File -Recurse)
+    if ($StaticLinkLibraries.Count -gt 0) {
+        $StaticLinkBytes = ($StaticLinkLibraries | Measure-Object Length -Sum).Sum
+        $StaticLinkLibraries | Remove-Item -Force
+        Write-Host ("Removed {0} static linker libraries ({1:N0} MiB) not required by the runtime." -f $StaticLinkLibraries.Count, ($StaticLinkBytes / 1MB))
+    }
+}
+
 Write-Step "Copy app source"
 Copy-Item (Join-Path $Root "Backend") (Join-Path $StageDir "Backend") -Recurse -Force
 Copy-Item $PSScriptRoot (Join-Path $StageDir "Windows") -Recurse -Force
