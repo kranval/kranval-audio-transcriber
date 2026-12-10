@@ -744,11 +744,6 @@ class MainWindow(QMainWindow):
 
         if self.process_kind == "backend":
             self._parse_whisper_progress(line)
-        elif self.process_kind == "ffmpeg" and line.startswith("out_time_ms="):
-            # Audio preparation is a separate phase; don't pretend this is the
-            # transcription percentage. The model progress starts after FFmpeg exits.
-            self.progress_bar.setRange(0, 0)
-            self.progress_detail.setText("Подготовка аудио…")
 
     def _parse_whisper_progress(self, line: str) -> None:
         match = re.match(r"^\s*(\d{1,3})%\|", line)
