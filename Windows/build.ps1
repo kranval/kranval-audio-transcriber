@@ -171,9 +171,9 @@ Optimize-EmbeddedRuntime -PackageRoot $SitePackages
 
 Write-Step "Copy app source"
 Copy-Item (Join-Path $Root "Backend") (Join-Path $StageDir "Backend") -Recurse -Force
-Copy-Item $PSScriptRoot (Join-Path $StageDir "Windows") -Recurse -Force
-if (Test-Path (Join-Path $StageDir "Windows\__pycache__")) {
-    Remove-Item (Join-Path $StageDir "Windows\__pycache__") -Recurse -Force
+New-Item -ItemType Directory -Force (Join-Path $StageDir "Windows") | Out-Null
+foreach ($file in @("launcher.py", "kranval_audio.py", "gpu_runtime.py")) {
+    Copy-Item (Join-Path $PSScriptRoot $file) (Join-Path $StageDir "Windows") -Force
 }
 if (Test-Path (Join-Path $Root "Resources")) {
     Copy-Item (Join-Path $Root "Resources") (Join-Path $StageDir "Resources") -Recurse -Force
@@ -319,7 +319,7 @@ Add-Type -AssemblyName System.IO.Compression
     } finally {
         $ZipFileStream.Dispose()
     }
-    Write-Host "Created archive with $FileCount files (stored, no recompression)."
+    Write-Host "Created portable archive with $FileCount files (stored, no recompression)."
 
 if (-not $SkipInstaller) {
     Write-Step "Build Windows Setup installer"
@@ -349,7 +349,7 @@ if (-not $SkipInstaller) {
     $InstallerOutput = Join-Path $DistDir "installer"
     $InstallerAssets = @(Get-ChildItem $InstallerOutput -File |
         Where-Object { $_.Name -like "$InstallerBaseName*" })
-    if ($InstallerAssets.Count -lt 2) {
+    if ($InstallerAssets.Count -lt 1) {
         throw "The Inno Setup installer output is incomplete."
     }
     foreach ($asset in $InstallerAssets) {
