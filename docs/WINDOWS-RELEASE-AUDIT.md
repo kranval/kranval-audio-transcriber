@@ -33,7 +33,9 @@
 
 В установленной сборке в `av.libs` присутствуют DLL FFmpeg и библиотеки сторонних кодеков, включая x264/x265. Поэтому лицензирование нельзя описывать одной строкой BSD-3-Clause.
 
-Upstream PyAV maintainer называет для бинарных wheel варианты `LGPL-2.1-or-later + commercial exceptions` либо `GPL-2.0-or-later`. В обсуждении PyAV #2270 downstream-пользователь отдельно запросил точные source/build materials и условия коммерческих исключений для Windows wheel. Ветка обсуждения указывает, что условия x265 могут согласовываться индивидуально; точные применимые материалы для конкретного v18.1.1 wheel ещё не собраны в этом репозитории.
+PyAV maintainer уточняет, что у бинарных wheels есть два заявляемых пути: `LGPL-2.1-or-later + commercial exceptions` либо `GPL-2.0-or-later`; также он отделяет тестовый build-deps с GPL-флагами от настроек сборки публикуемых wheel. Это не снимает вопрос о конкретных DLL и условиях downstream-распространения. В том же обсуждении PyAV #2270 запросили source/build materials и точные условия commercial exceptions для Windows wheel. В ответ maintainer дал ссылку на vendor tree `pyav-ffmpeg 8.1.2-1`, а для x265 указал, что коммерческие исключения обсуждаются индивидуально. Вопрос о точных условиях для конкретного бинарного набора в обсуждении остался без публичного комплекта документов.
+
+Страница PyPI для точного файла `av-18.1.1-cp311-abi3-win_amd64.whl` показывает размер около 29,0 MB и отметку **Without provenance**. Это само по себе не доказывает нарушение лицензии, но означает, что страницу пакета нельзя использовать как подтверждение воспроизводимого build provenance. Для redistributable Setup нужно отдельно сохранить использованный wheel, verify его hash, привязать его к vendor build tree/source archives и собрать notices/terms для всех вложенных DLL.
 
 До публичной раздачи Windows Setup требуется выбрать и документировать допустимый путь:
 
@@ -45,7 +47,7 @@ Upstream PyAV maintainer называет для бинарных wheel вари
 
 Источники:
 - PyAV installation docs: https://pyav.basswood-io.com/docs/stable/overview/installation.html
-- PyAV 18.1.1 wheel metadata and checksums: https://pypi.org/project/av/18.1.1/
+- PyAV 18.1.1 wheel metadata, filename, size, provenance status and checksum: https://pypi.org/project/av/18.1.1/
 - PyAV licensing discussion #2270: https://github.com/PyAV-Org/PyAV/issues/2270
 
 ## Опциональный NVIDIA runtime
