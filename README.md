@@ -35,22 +35,32 @@ Download the platform-specific files from [GitHub Releases](https://github.com/k
 
 ### Windows 10/11 x64 — preview 1.2.0
 
-Open the [Windows 1.2.0 preview release](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) and download all installer files:
+There are two Windows editions. Choose one; do not download both.
 
-- \`kranval-audio-1.2.0-windows-x64-setup.exe\`
-- \`kranval-audio-1.2.0-windows-x64-setup-1.bin\`
-- \`kranval-audio-1.2.0-windows-x64-setup-2.bin\`
-- \`SHA256SUMS.txt\` (recommended for verification)
+**CPU edition — recommended if you do not need NVIDIA CUDA**
+- Download **kranval-audio-1.2.0-windows-x64-cpu-setup.exe**
+- Download **kranval-audio-1.2.0-windows-x64-cpu-setup-1.bin**
+- Download **SHA256SUMS.txt**
+- Total download: about **279 MiB**. Installed application: about **0.89 GB**.
 
-Keep the Setup executable and both \`.bin\` files in the same folder, then run the \`setup.exe\`. The two data files are required; do not rename them or move them away from Setup while installing.
+This edition runs Whisper on the CPU and works without an NVIDIA GPU or CUDA driver.
 
-The installer places the app in the current user's LocalAppData Programs folder, creates a Start menu shortcut, and registers an uninstaller. Administrator rights are not normally required. On first launch, the app may request UAC permission to install or update the official Microsoft Visual C++ x64 runtime included in the package.
+**NVIDIA edition — for CUDA acceleration**
+- Download **kranval-audio-1.2.0-windows-x64-setup.exe**
+- Download **kranval-audio-1.2.0-windows-x64-setup-1.bin**
+- Download **kranval-audio-1.2.0-windows-x64-setup-2.bin**
+- Download **SHA256SUMS.txt**
+- Total download: about **2.47 GB**. Installed application: about **4.73 GB**.
 
-The Windows preview includes CPython, Whisper, PyTorch with CUDA 11.8 support, PySide6 and LGPL FFmpeg. It does not include speech-model weights: choose a model after the first launch and download it from the app.
+This edition includes PyTorch with CUDA 11.8. It detects a compatible NVIDIA GPU and uses it when the selected model fits in available VRAM. It falls back to CPU when CUDA is unavailable or the model does not fit.
 
-**Recommended model:** Whisper Small is selected by default and is a balanced choice for most recordings. It is the recommended model for a 4 GB NVIDIA card such as the GTX 1650. Base is smaller and faster but less accurate. Medium, Turbo and Large-v3 need more VRAM; the app selects CPU when the selected model does not fit, and the backend retries on CPU if CUDA runs out of memory.
+Open the [Windows 1.2.0 preview release](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) and download the complete file set for the edition you chose. Keep the Setup executable and every matching .bin file together in the same folder. Run the Setup executable; the .bin files are required data volumes and must not be renamed or moved during installation.
 
-The Setup executable is not yet signed with a kranval publisher certificate. Windows SmartScreen may therefore show an unknown-publisher warning. Verify the SHA-256 checksums from the release before running it. Do not disable Microsoft Defender or Windows security globally.
+Both editions install per-user under LocalAppData Programs, create a Start menu shortcut and register an uninstaller. Administrator rights are not normally required. On first launch, the app may request UAC permission to install or update the official Microsoft Visual C++ x64 runtime included in the package.
+
+Speech-model weights are not included. Choose a model after the first launch and download it from the app. Whisper Small is selected by default and is a balanced choice for most recordings. On a 4 GB NVIDIA card such as the GTX 1650, use the NVIDIA edition with Whisper Small. Larger models need more VRAM; the app falls back to CPU when they do not fit.
+
+The Setup files are not signed with a kranval publisher certificate. Windows SmartScreen may therefore show an unknown-publisher warning. Verify downloaded files against SHA256SUMS.txt before running them. Do not disable Microsoft Defender or Windows security globally.
 
 See the [Windows installation and build guide](Windows/README.md).
 
