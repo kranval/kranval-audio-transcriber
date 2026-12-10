@@ -1,5 +1,9 @@
 # Windows installation / Установка Windows
 
+> **Important: the Windows preview is not ready to install yet.** The public release is still missing required BIN volumes and the complete NVIDIA asset set. Do not download or run the installer until all listed files are present.
+>
+> **Важно: Windows preview пока не готов к установке.** В публичном релизе ещё нет обязательных BIN-томов и полного NVIDIA-комплекта. Не скачивай и не запускай установщик до появления всех перечисленных файлов.
+
 This guide applies to the **kranval audio 1.2.0 Windows x64 preview**.
 
 ## English
