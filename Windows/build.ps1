@@ -38,20 +38,31 @@ if (-not [Environment]::Is64BitOperatingSystem) {
 Write-Step "Locate Python 3.12 build interpreter"
 $HostPython = $null
 $HostPythonArgs = @()
-$candidate = Get-Command py.exe -ErrorAction SilentlyContinue
-if ($candidate) {
-    & py -3.12 --version 2>$null
-    if ($LASTEXITCODE -eq 0) {
-        $HostPython = "py"
-        $HostPythonArgs = @("-3.12")
+$LocalPython = Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe"
+if (Test-Path $LocalPython) {
+    $versionText = & $LocalPython --version 2>&1 | Out-String
+    if ($versionText -match "Python 3\.12") {
+        $HostPython = $LocalPython
     }
 }
 if (-not $HostPython) {
-    $candidate = Get-Command python.exe -ErrorAction SilentlyContinue
+    $candidate = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
     if ($candidate) {
-        $versionText = & python --version 2>&1 | Out-String
+        & $candidate.Source -3.12 --version 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            $HostPython = $candidate.Source
+            $HostPythonArgs = @("-3.12")
+        }
+    }
+}
+if (-not $HostPython) {
+    $candidate = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue |
+        Where-Object { $_.Source -notmatch "\\WindowsApps\\" } |
+        Select-Object -First 1
+    if ($candidate) {
+        $versionText = & $candidate.Source --version 2>&1 | Out-String
         if ($versionText -match "Python 3\.12") {
-            $HostPython = "python"
+            $HostPython = $candidate.Source
         }
     }
 }
