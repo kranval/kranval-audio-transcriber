@@ -22,6 +22,7 @@ class ModelManagerTests(unittest.TestCase):
 
     def test_whisper_model_mapping(self):
         self.assertEqual(model_manager.WHISPER_MODELS["whisper-base"], "base")
+        self.assertEqual(model_manager.WHISPER_MODELS["whisper-small"], "small")
         self.assertEqual(model_manager.WHISPER_MODELS["whisper-large"], "large-v3")
         self.assertEqual(model_manager.WHISPER_MODELS["whisper-turbo"], "large-v3-turbo")
 
