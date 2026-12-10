@@ -58,6 +58,45 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(kwargs, {"fp16": False, "verbose": False, "language": "ru"})
         self.assertEqual(result, "recognized words")
 
+    def test_whisper_uses_cuda_and_fp16_when_requested(self):
+        fake_model = Mock()
+        fake_model.transcribe.return_value = {"text": "gpu words"}
+        fake_whisper = types.SimpleNamespace(load_model=Mock(return_value=fake_model))
+        fake_cuda = types.SimpleNamespace(
+            is_available=Mock(return_value=True),
+            get_device_name=Mock(return_value="NVIDIA GeForce GTX 1650"),
+        )
+        fake_torch = types.SimpleNamespace(cuda=fake_cuda)
+        audio = np.zeros(16_000, dtype=np.float32)
+
+        with patch.object(backend, "load_normalized_audio", return_value=audio), \\
+             patch.dict(sys.modules, {"whisper": fake_whisper, "torch": fake_torch}), \\
+             patch.dict("os.environ", {"KRANVAL_WHISPER_DEVICE": "cuda", "KRANVAL_GPU_NAME": "NVIDIA GeForce GTX 1650"}):
+            result = backend.transcribe(self.wav, "whisper-small", "Russian")
+
+        fake_whisper.load_model.assert_called_once_with("small", device="cuda")
+        args, kwargs = fake_model.transcribe.call_args
+        self.assertIs(args[0], audio)
+        self.assertEqual(kwargs, {"fp16": True, "verbose": False, "language": "ru"})
+        self.assertEqual(result, "gpu words")
+
+    def test_whisper_falls_back_to_cpu_when_cuda_unavailable(self):
+        fake_model = Mock()
+        fake_model.transcribe.return_value = {"text": "cpu words"}
+        fake_whisper = types.SimpleNamespace(load_model=Mock(return_value=fake_model))
+        fake_cuda = types.SimpleNamespace(is_available=Mock(return_value=False))
+        fake_torch = types.SimpleNamespace(cuda=fake_cuda)
+        audio = np.zeros(16_000, dtype=np.float32)
+
+        with patch.object(backend, "load_normalized_audio", return_value=audio), \\
+             patch.dict(sys.modules, {"whisper": fake_whisper, "torch": fake_torch}), \\
+             patch.dict("os.environ", {"KRANVAL_WHISPER_DEVICE": "cuda"}):
+            result = backend.transcribe(self.wav, "whisper-small", "auto")
+
+        fake_whisper.load_model.assert_called_once_with("small", device="cpu")
+        self.assertEqual(fake_model.transcribe.call_args.kwargs, {"fp16": False, "verbose": False})
+        self.assertEqual(result, "cpu words")
+
     def test_qwen_receives_in_memory_audio_and_pinned_local_snapshot(self):
         fake_result = types.SimpleNamespace(text="распознанный текст")
         fake_transcribe = Mock(return_value=fake_result)
