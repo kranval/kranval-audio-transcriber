@@ -25,19 +25,21 @@ Qwen3-ASR через MLX доступен только на macOS Apple Silicon 
 Сборка создаёт самодостаточную папку:
 
     dist\kranval audio\
-      python\                 # CPython 3.12 embedded + runtime packages
+      kranval audio.exe     # native launcher
+      python\               # CPython 3.12 embedded + runtime packages
       Backend\
       Windows\
       Resources\
       ffmpeg.exe
-      Start.cmd
+      Start.cmd             # fallback launcher
       Start.ps1
+      support\VC_redist.x64.exe
       LICENSE
       README_RU.md
 
-Папку можно переместить на другой компьютер с Windows x64. Пользователю не требуется отдельно устанавливать Python или запускать команды. На целевом ПК должен быть Microsoft Visual C++ Redistributable x64; сборка проверяет его версию и включает официальный установщик в support.
+Запускай kranval audio.exe. Если графический launcher не срабатывает, можно использовать Start.cmd.
 
-Для первого запуска использовать Start.cmd. Если системный VC++ runtime устарел, появится стандартный запрос UAC на его обновление.
+Папку можно переместить на другой компьютер с Windows x64. Пользователю не требуется отдельно устанавливать Python или запускать команды. На целевом ПК должен быть Microsoft Visual C++ Redistributable x64; при необходимости launcher покажет стандартный запрос UAC и установит официальный runtime из папки support.
 
 ## Запуск из исходников
 
@@ -52,6 +54,7 @@ Qwen3-ASR через MLX доступен только на macOS Apple Silicon 
 ## Архитектура
 
 - kranval_audio.py — Windows UI, процессы FFmpeg и backend.
+- launcher.py — небольшой native launcher, который проверяет системный runtime и запускает embedded Python.
 - ../Backend/backend.py — общий backend распознавания. Переменная KRANVAL_WHISPER_DEVICE позволяет запросить CPU или CUDA.
 - ../Backend/model_manager.py — проверка кэша, загрузка весов и проверка SHA-256.
 - FFmpeg — статическая LGPL-сборка, скачивается скриптом сборки и проверяется по checksum-файлу соответствующего релиза.
