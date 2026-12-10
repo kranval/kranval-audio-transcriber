@@ -4,15 +4,15 @@
 
 ## Windows 1.3.0 — preview, исходный кандидат и CUDA-путь проверены; Setup не опубликован
 
-- Windows-порт переведён с PyTorch/Whisper на Faster-Whisper 1.2.1 и CTranslate2 4.4.0.
+- Windows-порт переведён с PyTorch/Whisper на Faster-Whisper 1.2.1 и CTranslate2 4.9.2.
 - Для чтения медиа используется PyAV 18.1.1.
 - Основной установщик CPU-first: CUDA и веса моделей не входят в Setup.
 - Добавлен опциональный CUDA 12/cuDNN 8 runtime с проверкой SHA-256 архива и DLL.
 - Для распаковки BCJ2 используется официальный 7-Zip 7zr 26.06 вместо py7zr.
 - NVIDIA detection ищет `nvidia-smi.exe` в PATH, `%WINDIR%\System32` и штатном каталоге NVSMI.
 - Backend выполняет загрузку cuBLAS/cuDNN DLL до запуска модели и переключается на CPU при ошибке preflight.
-- Runtime и build зависимости полностью закреплены в lock-файлах; pip-audit не выявил известных уязвимостей в этих наборах.
-- GPU inference проверен на GTX 1650 4 ГБ с драйвером 621.47, CTranslate2 4.4.0, Faster-Whisper 1.2.1 и Whisper Base.
+- CTranslate2 обновлён до 4.9.2 (без runtime-зависимости от setuptools); пользовательский runtime больше не содержит setuptools или py7zr. Runtime и build зависимости полностью закреплены в lock-файлах; pip-audit не выявил известных уязвимостей в этих наборах.
+- GPU inference проверен на GTX 1650 4 ГБ с драйвером 621.47, CTranslate2 4.9.2, Faster-Whisper 1.2.1 и Whisper Base.
 - Публичный Setup не выпускается до закрытия лицензионных и provenance-вопросов PyAV/FFmpeg/x264/x265, Qt и NVIDIA runtime.
 
 ## macOS 1.1.0
