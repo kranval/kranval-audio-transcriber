@@ -4,33 +4,52 @@ This guide applies to the **kranval audio 1.2.0 Windows x64 preview**.
 
 ## English
 
-### Download all installer files
+### Choose an edition
 
-Open the [Windows preview release](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) and download:
+There are two editions. Download only one complete set.
+
+**CPU edition**
+- Installed app: about 0.89 GB.
+- Download: about 279 MiB.
+- Works without an NVIDIA GPU or CUDA driver.
+
+**NVIDIA CUDA edition**
+- Installed app: about 4.73 GB.
+- Download: about 2.47 GB.
+- Includes PyTorch with CUDA 11.8 for supported NVIDIA GPUs.
+
+Open the [Windows preview release](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview).
+
+### CPU edition — download
+
+- \`kranval-audio-1.2.0-windows-x64-cpu-setup.exe\`
+- \`kranval-audio-1.2.0-windows-x64-cpu-setup-1.bin\`
+- \`SHA256SUMS.txt\`
+
+### NVIDIA edition — download
 
 - \`kranval-audio-1.2.0-windows-x64-setup.exe\`
 - \`kranval-audio-1.2.0-windows-x64-setup-1.bin\`
 - \`kranval-audio-1.2.0-windows-x64-setup-2.bin\`
 - \`SHA256SUMS.txt\`
 
-The Setup EXE and both BIN volumes are required. Keep them together in the same directory. The installer will ask for the next volume automatically if needed. Do not rename the files.
+Keep the Setup EXE and all matching BIN volumes together in the same folder. Do not mix CPU and NVIDIA files or rename the volumes.
 
 ### Verify downloads
 
-Use PowerShell:
+Use PowerShell to calculate SHA-256 for each downloaded file and compare it with the matching line in SHA256SUMS.txt. Example for the CPU edition:
 
 ~~~powershell
-Get-FileHash .\kranval-audio-1.2.0-windows-x64-setup.exe -Algorithm SHA256
-Get-FileHash .\kranval-audio-1.2.0-windows-x64-setup-1.bin -Algorithm SHA256
-Get-FileHash .\kranval-audio-1.2.0-windows-x64-setup-2.bin -Algorithm SHA256
+Get-FileHash .\kranval-audio-1.2.0-windows-x64-cpu-setup.exe -Algorithm SHA256
+Get-FileHash .\kranval-audio-1.2.0-windows-x64-cpu-setup-1.bin -Algorithm SHA256
 ~~~
 
-Compare each value with the matching line in \`SHA256SUMS.txt\`.
+For the NVIDIA edition, check the NVIDIA Setup EXE and both NVIDIA BIN volumes.
 
 ### Run Setup
 
-1. Keep all three installer files in one folder.
-2. Double-click \`kranval-audio-1.2.0-windows-x64-setup.exe\`.
+1. Keep all files for the selected edition in one folder.
+2. Double-click the matching Setup EXE.
 3. Choose the install location or keep the default user-local path.
 4. Finish the wizard. A Start menu shortcut is created; a desktop shortcut is optional.
 
@@ -38,7 +57,7 @@ The installer is per-user and does not normally need administrator permissions. 
 
 ### First launch and model download
 
-Whisper model weights are not part of the installer. Start kranval audio, keep the computer connected to the internet, and download a model in the app. **Whisper Small** is selected by default and is recommended for most users. For a GTX 1650 (4 GB VRAM), use Small. Base is faster and lighter but less accurate. Larger models automatically fall back to CPU when VRAM is insufficient.
+Whisper model weights are not part of either installer. Start kranval audio, keep the computer connected to the internet, and download a model in the app. **Whisper Small** is selected by default and recommended for most users. For a GTX 1650 (4 GB VRAM), use the NVIDIA edition with Small. The CPU edition performs recognition on the processor.
 
 After the model has downloaded, recognition runs locally. Audio and video files are not uploaded to a cloud transcription service.
 
@@ -52,33 +71,52 @@ Open Windows Settings → Apps → Installed apps, select **kranval audio**, and
 
 ## Русский
 
-### Скачай все файлы установщика
+### Выбери редакцию
 
-Открой [Windows preview-релиз](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) и скачай:
+Есть две версии. Скачай только один полный комплект файлов.
+
+**CPU-версия**
+- Установленная программа: около 0,89 ГБ.
+- Загрузка: около 279 МиБ.
+- Работает без видеокарты NVIDIA и драйвера CUDA.
+
+**NVIDIA CUDA-версия**
+- Установленная программа: около 4,73 ГБ.
+- Загрузка: около 2,47 ГБ.
+- Включает PyTorch с CUDA 11.8 для совместимых видеокарт NVIDIA.
+
+Открой [Windows preview-релиз](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview).
+
+### CPU-версия — скачай
+
+- \`kranval-audio-1.2.0-windows-x64-cpu-setup.exe\`
+- \`kranval-audio-1.2.0-windows-x64-cpu-setup-1.bin\`
+- \`SHA256SUMS.txt\`
+
+### NVIDIA-версия — скачай
 
 - \`kranval-audio-1.2.0-windows-x64-setup.exe\`
 - \`kranval-audio-1.2.0-windows-x64-setup-1.bin\`
 - \`kranval-audio-1.2.0-windows-x64-setup-2.bin\`
 - \`SHA256SUMS.txt\`
 
-Setup EXE и оба BIN-тома обязательны. Положи их в одну папку. При необходимости установщик сам запросит следующий том. Не переименовывай файлы.
+Положи Setup EXE и все соответствующие ему BIN-тома в одну папку. Не смешивай файлы CPU и NVIDIA-версий и не переименовывай тома.
 
 ### Проверь загрузку
 
-В PowerShell выполни:
+В PowerShell вычисли SHA-256 каждого скачанного файла и сравни с соответствующей строкой в SHA256SUMS.txt. Пример для CPU-версии:
 
 ~~~powershell
-Get-FileHash .\kranval-audio-1.2.0-windows-x64-setup.exe -Algorithm SHA256
-Get-FileHash .\kranval-audio-1.2.0-windows-x64-setup-1.bin -Algorithm SHA256
-Get-FileHash .\kranval-audio-1.2.0-windows-x64-setup-2.bin -Algorithm SHA256
+Get-FileHash .\kranval-audio-1.2.0-windows-x64-cpu-setup.exe -Algorithm SHA256
+Get-FileHash .\kranval-audio-1.2.0-windows-x64-cpu-setup-1.bin -Algorithm SHA256
 ~~~
 
-Сравни значения с соответствующими строками в \`SHA256SUMS.txt\`.
+Для NVIDIA-версии проверь NVIDIA Setup EXE и оба NVIDIA BIN-тома.
 
 ### Запусти установку
 
-1. Убедись, что все три файла установщика лежат в одной папке.
-2. Дважды щёлкни по \`kranval-audio-1.2.0-windows-x64-setup.exe\`.
+1. Убедись, что все файлы выбранной версии лежат в одной папке.
+2. Дважды щёлкни по соответствующему Setup EXE.
 3. Выбери папку установки или оставь предложенный путь в профиле пользователя.
 4. Заверши мастер. Ярлык в меню «Пуск» создаётся автоматически; ярлык на рабочем столе можно включить отдельно.
 
@@ -86,13 +124,13 @@ Get-FileHash .\kranval-audio-1.2.0-windows-x64-setup-2.bin -Algorithm SHA256
 
 ### Первый запуск и загрузка модели
 
-Веса Whisper не входят в установщик. Запусти kranval audio, подключи компьютер к интернету и загрузи модель прямо в приложении. По умолчанию выбрана **Whisper Small** — рекомендуемый вариант для большинства пользователей. Для GTX 1650 с 4 ГБ VRAM выбирай Small. Base легче и быстрее, но менее точная. Более крупные модели автоматически переходят на CPU, если видеопамяти недостаточно.
+Веса Whisper не входят ни в один из установщиков. Запусти kranval audio, подключи компьютер к интернету и загрузи модель прямо в приложении. По умолчанию выбрана **Whisper Small** — рекомендуемый вариант для большинства пользователей. Для GTX 1650 с 4 ГБ VRAM выбирай NVIDIA-версию и Small. CPU-версия выполняет распознавание на процессоре.
 
 После загрузки модели распознавание выполняется локально. Аудио- и видеофайлы не отправляются в облачный сервис транскрибации.
 
 ### Предупреждение SmartScreen
 
-Текущая preview-сборка Setup не подписана сертификатом издателя kranval. Поэтому SmartScreen может показать предупреждение о неизвестном издателе. Перед запуском проверь файлы по SHA256SUMS.txt. Не отключай Microsoft Defender или защиту Windows целиком.
+Текущие preview-сборки Setup не подписаны сертификатом издателя kranval. Поэтому SmartScreen может показать предупреждение о неизвестном издателе. Перед запуском проверь файлы по SHA256SUMS.txt. Не отключай Microsoft Defender или защиту Windows целиком.
 
 ### Удаление
 
