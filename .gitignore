@@ -8,6 +8,7 @@ DerivedData/
 .swiftpm/
 
 # Build output
+ffmpeg.exe
 .build/
 build/
 dist/
