@@ -10,6 +10,7 @@ from pathlib import Path
 
 WHISPER_MODELS = {
     "whisper-base": "base",
+    "whisper-small": "small",
     "whisper-medium": "medium",
     "whisper-large": "large-v3",
     "whisper-turbo": "large-v3-turbo",

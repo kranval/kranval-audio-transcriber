@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Local ASR backend for kranval audio.
 
-The macOS shell converts supported media through AVFoundation to mono 16 kHz
-PCM WAV before starting this process. Both ASR engines then receive an in-memory
-float32 waveform; no external FFmpeg executable is required.
+The desktop shell converts media to mono 16 kHz PCM WAV before starting this
+process. Both ASR engines receive an in-memory float32 waveform.
 """
 
 from __future__ import annotations
 
+import os
 import sys
 import traceback
 import wave
@@ -15,6 +15,7 @@ from pathlib import Path
 
 WHISPER_MODELS = {
     "whisper-base": "base",
+    "whisper-small": "small",
     "whisper-medium": "medium",
     "whisper-large": "large-v3",
     "whisper-turbo": "turbo",
@@ -36,7 +37,7 @@ def emit(message: str) -> None:
 
 
 def load_normalized_audio(source: Path):
-    """Load the app's normalized mono/16 kHz/16-bit PCM WAV as float32."""
+    """Load mono/16 kHz/16-bit PCM WAV as float32."""
     import numpy as np
 
     try:
@@ -85,12 +86,51 @@ def transcribe(source: Path, engine: str, language: str) -> str:
 
         model_name = WHISPER_MODELS[engine]
         emit(f"STATUS:Загружаю Whisper {model_name}…")
-        model = whisper.load_model(model_name)
-        options = {"fp16": False, "verbose": False}
+        # The desktop shell makes a VRAM-aware choice before starting this process.
+        # Always pass an explicit device: Whisper otherwise auto-selects CUDA and can
+        # fail on a GPU that has a driver but insufficient free VRAM for this model.
+        requested_device = os.environ.get("KRANVAL_WHISPER_DEVICE", "cpu").lower()
+        device = requested_device if requested_device in {"cpu", "cuda"} else "cpu"
+        import torch
+
+        if device == "cuda" and not torch.cuda.is_available():
+            emit("STATUS:CUDA недоступна, переключаюсь на CPU…")
+            device = "cpu"
+
+        if device == "cuda":
+            gpu_name = os.environ.get("KRANVAL_GPU_NAME", torch.cuda.get_device_name(0))
+            emit(f"STATUS:Использую NVIDIA GPU: {gpu_name}")
+        else:
+            reason = os.environ.get("KRANVAL_DEVICE_REASON", "")
+            if reason:
+                emit(f"STATUS:Использую CPU: {reason}")
+            else:
+                emit("STATUS:Использую CPU")
+
+        options = {"fp16": device == "cuda", "verbose": False}
         if language != "auto":
             options["language"] = "ru" if language == "Russian" else "en"
-        emit("STATUS:Распознаю запись…")
-        result = model.transcribe(audio, **options)
+
+        model = None
+        try:
+            model = whisper.load_model(model_name, device=device)
+            emit("STATUS:Распознаю запись…")
+            result = model.transcribe(audio, **options)
+        except RuntimeError as exc:
+            is_cuda_oom = device == "cuda" and (
+                "out of memory" in str(exc).lower()
+                or "cuda error: out of memory" in str(exc).lower()
+            )
+            if not is_cuda_oom:
+                raise
+            emit("STATUS:Не хватает видеопамяти. Повторяю распознавание на CPU…")
+            del model
+            torch.cuda.empty_cache()
+            device = "cpu"
+            options["fp16"] = False
+            model = whisper.load_model(model_name, device="cpu")
+            result = model.transcribe(audio, **options)
+
         return result.get("text", "").strip()
 
     raise ValueError(f"Неизвестная модель распознавания: {engine}")

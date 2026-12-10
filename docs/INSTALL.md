@@ -1,6 +1,11 @@
 # Installing kranval audio / Установка kranval audio
 
-## English
+Select the guide for your platform:
+
+- [Windows 10/11 x64 — Setup, model download, CUDA and uninstall](INSTALL_WINDOWS.md)
+- [macOS 14+ Apple Silicon — DMG and Gatekeeper](INSTALL.md#english)
+
+## macOS
 
 ### Requirements
 
