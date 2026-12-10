@@ -1,20 +1,31 @@
-# Changelog
+# История изменений
 
-## 1.1.0 — kranval audio
+Версии macOS и Windows пока нумеруются отдельно: значение в корневом файле `VERSION` используется сборкой macOS. Версия Windows задаётся в `Windows/installer.iss`.
 
-- Renamed the user-facing app to kranval audio; kept the bundle identifier for update compatibility.
-- Bundled relocatable CPython 3.12 and the complete Whisper, PyTorch, MLX and Qwen3-ASR runtime inside the app.
-- Uses native AVFoundation decoding first, with bundled FFmpeg 8.1.4 as a fallback for additional media formats.
-- Removed the Homebrew/Python/FFmpeg installation step and the separate Terminal installer from the DMG.
-- The first launch only requires the one-time Gatekeeper approval for the unsigned preview; model weights are downloaded from the app.
-- Bundled an LGPL-only FFmpeg helper built for macOS 14+ and include the corresponding source archive with releases.
-- Updated licensing, privacy, architecture, SBOM and release workflows for a self-contained macOS package.
+## Windows 1.3.0 — preview, сборка проверена; публичный Setup ожидает завершения release-аудита
 
-## 1.0.0 — initial public release candidate
+- Windows-порт переведён с PyTorch/Whisper на Faster-Whisper 1.2.1 и CTranslate2 4.4.0.
+- Для чтения медиа используется PyAV 18.1.1; отдельный FFmpeg.exe и конвертация в промежуточный WAV не используются.
+- Основной установщик стал CPU-first: CUDA и веса моделей не входят в Setup и не загружаются без действия пользователя.
+- Добавлена отдельная опциональная загрузка CUDA 12/cuDNN 8 runtime для NVIDIA.
+- Встроен значок приложения; Setup и ярлыки используют логотип проекта.
+- Ярлык рабочего стола включён по умолчанию.
+- Проверено: один Setup EXE размером 139 464 200 байт (133,00 МиБ), smoke test встроенного runtime, создание GUI, загрузка модели Base и русское CPU-распознавание.
+- Полный GPU-тест и релизный аудит бинарных лицензий/источника CUDA runtime остаются отдельными задачами. Поэтому Windows Setup не обозначен как публичный GA-релиз.
 
-- Native SwiftUI interface for local audio and video transcription.
-- Whisper Base, Medium, Large-v3, and Large-v3 Turbo support.
-- Qwen3-ASR 0.6B and 1.7B support through Apple MLX.
-- Model cache detection and progress-aware downloads.
-- Editable transcript with UTF-8 TXT export beside the source media.
-- kranval source repository, initial app icon, privacy notice, MIT license, and third-party notices.
+## macOS 1.1.0
+
+- Приложение переименовано в kranval audio; bundle identifier сохранён для совместимости обновлений.
+- В приложение встроен переносимый CPython 3.12 и runtime Whisper, PyTorch, MLX и Qwen3-ASR.
+- Для чтения медиа сначала используется AVFoundation, затем встроенный LGPL-only FFmpeg 8.1.4.
+- Удалены обязательные шаги установки Homebrew/Python/FFmpeg и отдельный Terminal installer.
+- Веса моделей загружаются из приложения после выбора модели.
+- Обновлены лицензии, конфиденциальность, архитектура и release workflow.
+
+## macOS 1.0.0 — initial public release candidate
+
+- Нативный интерфейс SwiftUI для локальной расшифровки аудио и видео.
+- Whisper Base, Medium, Large-v3 и Large-v3 Turbo.
+- Qwen3-ASR 0.6B и 1.7B через Apple MLX.
+- Загрузка моделей с прогрессом и проверкой кеша.
+- Редактирование расшифровки и экспорт UTF-8 TXT.

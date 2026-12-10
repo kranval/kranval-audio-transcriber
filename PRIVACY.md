@@ -1,34 +1,40 @@
-# Privacy
+# Конфиденциальность
 
-kranval audio performs transcription locally on the Mac after the selected model has been downloaded.
+kranval audio выполняет распознавание локально на компьютере пользователя после загрузки выбранной модели. Исходные аудио- и видеофайлы не отправляются на сервер облачной транскрибации.
 
-## What stays on the Mac
+## Что остаётся на устройстве
 
-- Source audio and video files are opened and decoded locally through AVFoundation.
-- Audio normalization, inference and transcript generation run locally.
-- Generated TXT transcripts are saved beside the source file when the user requests transcription.
-- Model weights and runtime caches are stored in the user's home directory.
+### macOS
 
-## Network access
+- Исходные медиа открываются локально через AVFoundation.
+- Подготовка аудио, распознавание и формирование текста выполняются на Mac.
+- По запросу пользователя TXT сохраняется рядом с исходной записью.
+- Runtime и кеши моделей хранятся в пользовательской папке.
 
-The app connects to model distribution services only when a user requests a model download:
+### Windows
 
-- OpenAI-hosted Whisper model files.
-- Hugging Face Hub for Qwen3-ASR model snapshots.
+- Исходные медиа читаются локально через PyAV.
+- Распознавание выполняется Faster-Whisper/CTranslate2 на CPU или, при отдельной настройке и поддерживаемом оборудовании, на NVIDIA GPU.
+- Текст можно редактировать в окне программы, копировать или сохранить в UTF-8 TXT рядом с исходным файлом.
+- Runtime приложения устанавливается в пользовательскую папку `%LOCALAPPDATA%\Programs\kranval audio`.
+- Веса Whisper хранятся в кеше Hugging Face пользователя.
 
-kranval audio does not upload source recordings or generated transcripts to a transcription API. It does not include analytics, telemetry or advertising SDKs.
+## Сетевые подключения
 
-## Runtime and local storage
+Программа обращается к внешним источникам только для функций, которые требуют загрузки:
 
-The CPython runtime and recognition dependencies are embedded in kranval audio.app. No global Python, Homebrew or FFmpeg installation is performed. The app does not modify system Python or other package-manager environments.
+- Whisper — репозитории моделей Hugging Face.
+- Qwen3-ASR на macOS — Hugging Face Hub.
+- Дополнительный NVIDIA runtime для Windows — отдельный архив, который приложение предлагает загрузить после нажатия «Подключить NVIDIA»; без согласия пользователя он не загружается.
 
-Model caches use the standard engine locations:
+Записи и сформированные расшифровки не отправляются в API распознавания. В приложении нет рекламных SDK, аналитики и телеметрии.
 
-- Whisper: ~/.cache/whisper
-- Qwen: Hugging Face Hub cache in ~/.cache/huggingface/hub
+## Runtime и временные файлы
 
-Temporary normalized audio is written to a per-job folder under the macOS temporary directory and removed when transcription finishes or is cancelled.
+Приложение включает собственный CPython и Python-зависимости. Оно не требует установки системного Python, Homebrew или отдельного FFmpeg.
 
-## Data retention
+Во время работы могут создаваться временные файлы в системной временной папке. Они нужны для обработки текущего задания и удаляются после завершения или отмены, если это поддерживается конкретным backend.
 
-The user controls the source files, downloaded model caches and transcript files. Uninstalling the app does not automatically delete model caches or transcripts; these can be removed separately by the user.
+## Хранение и удаление данных
+
+Пользователь контролирует исходные записи, экспортированные TXT-файлы и кеши моделей. Удаление приложения не удаляет автоматически документы и скачанные модели. При необходимости их можно удалить отдельно средствами соответствующей ОС.
