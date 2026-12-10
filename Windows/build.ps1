@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$PythonVersion = "3.12.10",
-    [switch]$SkipFFmpeg
+    [switch]$SkipFFmpeg,
+    [switch]$SkipInstaller
 )
 
 $ErrorActionPreference = "Stop"
@@ -320,7 +321,50 @@ Add-Type -AssemblyName System.IO.Compression
     }
     Write-Host "Created archive with $FileCount files (stored, no recompression)."
 
+if (-not $SkipInstaller) {
+    Write-Step "Build Windows Setup installer"
+    $CompilerCandidates = @(
+        $env:ISCC_PATH,
+        (Join-Path $env:ProgramFiles "Inno Setup 7\ISCC.exe"),
+        (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 7\ISCC.exe"),
+        (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 7\ISCC.exe"),
+        (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe"),
+        (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe")
+    ) | Where-Object { $_ -and (Test-Path $_) }
+    if (-not $CompilerCandidates) {
+        $Command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+        if ($Command) {
+            $CompilerCandidates = @($Command.Source)
+        }
+    }
+    if (-not $CompilerCandidates) {
+        throw "Inno Setup 7 is required to build the installer. Install it from https://jrsoftware.org/inno-setup/downloads or use -SkipInstaller for a portable folder only."
+    }
+    $InstallerCompiler = $CompilerCandidates[0]
+    $InstallerScript = Join-Path $PSScriptRoot "installer.iss"
+    if (-not (Test-Path $InstallerScript)) {
+        throw "Windows installer script not found: $InstallerScript"
+    }
+    Invoke-Checked $InstallerCompiler @($InstallerScript)
+    $InstallerOutput = Join-Path $DistDir "installer"
+    $InstallerAssets = @(Get-ChildItem $InstallerOutput -File |
+        Where-Object { $_.Name -like "kranval-audio-1.2.0-windows-x64-setup*" })
+    if ($InstallerAssets.Count -lt 2) {
+        throw "The Inno Setup installer output is incomplete."
+    }
+    foreach ($asset in $InstallerAssets) {
+        if ($asset.Length -ge 2GB) {
+            throw "Installer asset exceeds GitHub's 2 GiB per-file release limit: $($asset.Name)"
+        }
+    }
+    Write-Host "Installer files:" -ForegroundColor Green
+    $InstallerAssets | Select-Object Name, Length | Format-Table -AutoSize
+}
+
 Write-Host ""
 Write-Host "Build completed:" -ForegroundColor Green
 Write-Host "Folder: $AppDir"
-Write-Host "ZIP: $ZipOutput"
+Write-Host "Portable ZIP: $ZipOutput"
+if (-not $SkipInstaller) {
+    Write-Host "Installer files: $(Join-Path $DistDir 'installer')"
+}
