@@ -16,8 +16,8 @@ DefaultDirName={localappdata}\Programs\kranval audio
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
-ArchitecturesAllowed=x64
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesAllowed=x64os
+ArchitecturesInstallIn64BitMode=x64os
 UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 OutputDir=..\dist\installer
@@ -47,6 +47,10 @@ Source: "..\dist\kranval audio\*"; DestDir: "{app}"; Flags: recursesubdirs ignor
 [Icons]
 Name: "{autoprograms}\kranval audio"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"
 Name: "{autodesktop}\kranval audio"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\Windows\__pycache__"
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Запустить kranval audio"; Flags: postinstall nowait skipifsilent
