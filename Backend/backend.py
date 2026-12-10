@@ -1,161 +1,180 @@
 #!/usr/bin/env python3
-"""Local ASR backend for kranval audio.
-
-The desktop shell converts media to mono 16 kHz PCM WAV before starting this
-process. Both ASR engines receive an in-memory float32 waveform.
-"""
+"""Local Faster-Whisper backend for kranval audio."""
 
 from __future__ import annotations
 
 import os
 import sys
 import traceback
-import wave
 from pathlib import Path
 
-WHISPER_MODELS = {
-    "whisper-base": "base",
-    "whisper-small": "small",
-    "whisper-medium": "medium",
-    "whisper-large": "large-v3",
-    "whisper-turbo": "turbo",
+MODEL_REPOS = {
+    "whisper-base": ("Systran/faster-whisper-base", "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66"),
+    "whisper-small": ("Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120"),
+    "whisper-medium": ("Systran/faster-whisper-medium", "08e178d48790749d25932bbc082711ddcfdfbc4f"),
+    "whisper-large": ("Systran/faster-whisper-large-v3", "edaa852ec7e145841d8ffdb056a99866b5f0a478"),
+    "whisper-turbo": ("mobiuslabsgmbh/faster-whisper-large-v3-turbo", "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf"),
 }
-QWEN_MODELS = {
-    "qwen06": "Qwen/Qwen3-ASR-0.6B",
-    "qwen17": "Qwen/Qwen3-ASR-1.7B",
+_CUDA_DLL_HANDLES: list[object] = []
+
+MODEL_LABELS = {
+    "whisper-base": "Base",
+    "whisper-small": "Small",
+    "whisper-medium": "Medium",
+    "whisper-large": "Large-v3",
+    "whisper-turbo": "Large-v3 Turbo",
 }
-QWEN_REVISIONS = {
-    "qwen06": "5eb144179a02acc5e5ba31e748d22b0cf3e303b0",
-    "qwen17": "7278e1e70fe206f11671096ffdd38061171dd6e5",
-}
-QWEN_ALLOW_PATTERNS = ["*.json", "*.safetensors", "*.txt", "*.model"]
-SAMPLE_RATE = 16_000
 
 
 def emit(message: str) -> None:
     print(message, flush=True)
 
 
-def load_normalized_audio(source: Path):
-    """Load mono/16 kHz/16-bit PCM WAV as float32."""
-    import numpy as np
+def model_path_for(code: str) -> Path:
+    from huggingface_hub import snapshot_download
 
-    try:
-        with wave.open(str(source), "rb") as wav:
-            channels = wav.getnchannels()
-            sample_width = wav.getsampwidth()
-            sample_rate = wav.getframerate()
-            frame_count = wav.getnframes()
-            if channels != 1 or sample_width != 2 or sample_rate != SAMPLE_RATE:
-                raise ValueError(
-                    "Временный аудиофайл имеет неверный формат. "
-                    "Ожидается mono PCM 16 bit / 16 kHz."
-                )
-            raw = wav.readframes(frame_count)
-    except (wave.Error, EOFError) as exc:
-        raise ValueError(f"Не удалось прочитать подготовленный WAV: {exc}") from exc
+    repo_id, revision = MODEL_REPOS[code]
+    emit(f"STATUS:Проверяю локальную модель {MODEL_LABELS[code]}…")
+    return Path(
+        snapshot_download(
+            repo_id=repo_id,
+            revision=revision,
+            allow_patterns=[
+                "config.json",
+                "model.bin",
+                "preprocessor_config.json",
+                "tokenizer.json",
+                "vocabulary.json",
+                "vocabulary.txt",
+            ],
+            local_files_only=True,
+        )
+    )
 
-    if not raw:
-        raise ValueError("В выбранном файле не найден аудиосигнал.")
-    return np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+
+def _transcribe_once(
+    source: Path,
+    model_path: Path,
+    device: str,
+    language: str,
+) -> str:
+    from faster_whisper import WhisperModel
+
+    compute_type = "float16" if device == "cuda" else "int8"
+    cpu_threads = max(1, int(os.environ.get("KRANVAL_CPU_THREADS", os.cpu_count() or 4)))
+    emit(
+        "STATUS:Использую NVIDIA GPU: "
+        + os.environ.get("KRANVAL_GPU_NAME", "NVIDIA")
+        if device == "cuda"
+        else "STATUS:Использую CPU"
+    )
+    model = WhisperModel(
+        str(model_path),
+        device=device,
+        compute_type=compute_type,
+        cpu_threads=cpu_threads,
+        num_workers=1,
+    )
+    emit("STATUS:Распознаю запись…")
+    language_code = None
+    if language != "auto":
+        language_code = {"Russian": "ru", "English": "en"}.get(language, language.lower())
+
+    segments, info = model.transcribe(
+        str(source),
+        language=language_code,
+        beam_size=5,
+        vad_filter=False,
+        condition_on_previous_text=True,
+    )
+
+    duration = float(getattr(info, "duration", 0.0) or 0.0)
+    output_parts: list[str] = []
+    last_percent = -1
+    for segment in segments:
+        output_parts.append(segment.text)
+        if duration > 0:
+            fraction = min(0.995, max(0.0, float(segment.end) / duration))
+            percent = int(fraction * 100)
+            if percent != last_percent:
+                last_percent = percent
+                emit(f"PROGRESS:{fraction:.5f}")
+
+    emit("PROGRESS:1")
+    return "".join(output_parts).strip()
 
 
 def transcribe(source: Path, engine: str, language: str) -> str:
-    audio = load_normalized_audio(source)
+    if engine not in MODEL_REPOS:
+        raise ValueError(f"Неизвестная модель: {engine}")
+    if not source.is_file():
+        raise FileNotFoundError(f"Файл не найден: {source}")
 
-    if engine in QWEN_MODELS:
-        from mlx_qwen3_asr import transcribe as qwen_transcribe
-        from huggingface_hub import snapshot_download
+    model_path = model_path_for(engine)
+    requested_device = os.environ.get("KRANVAL_WHISPER_DEVICE", "cpu").lower()
+    device = "cuda" if requested_device == "cuda" else "cpu"
 
-        model_id = QWEN_MODELS[engine]
-        emit(f"STATUS:Загружаю {model_id}…")
-        model_path = snapshot_download(
-            repo_id=model_id,
-            revision=QWEN_REVISIONS[engine],
-            allow_patterns=QWEN_ALLOW_PATTERNS,
-            local_files_only=True,
-        )
-        options = {"model": model_path, "verbose": True}
-        if language != "auto":
-            options["language"] = language
-        result = qwen_transcribe(audio, **options)
-        return result.text if hasattr(result, "text") else str(result)
+    if device == "cuda":
+        runtime_dir = os.environ.get("KRANVAL_CUDA_RUNTIME")
+        if runtime_dir:
+            try:
+                _CUDA_DLL_HANDLES.append(os.add_dll_directory(runtime_dir))
+            except OSError as exc:
+                emit(f"STATUS:Не удалось добавить каталог CUDA DLL ({exc}). Переключаюсь на CPU…")
+                device = "cpu"
 
-    if engine in WHISPER_MODELS:
-        import whisper
-
-        model_name = WHISPER_MODELS[engine]
-        emit(f"STATUS:Загружаю Whisper {model_name}…")
-        # The desktop shell makes a VRAM-aware choice before starting this process.
-        # Always pass an explicit device: Whisper otherwise auto-selects CUDA and can
-        # fail on a GPU that has a driver but insufficient free VRAM for this model.
-        requested_device = os.environ.get("KRANVAL_WHISPER_DEVICE", "cpu").lower()
-        device = requested_device if requested_device in {"cpu", "cuda"} else "cpu"
-        import torch
-
-        if device == "cuda" and not torch.cuda.is_available():
-            emit("STATUS:CUDA недоступна, переключаюсь на CPU…")
-            device = "cpu"
-
-        if device == "cuda":
-            gpu_name = os.environ.get("KRANVAL_GPU_NAME", torch.cuda.get_device_name(0))
-            emit(f"STATUS:Использую NVIDIA GPU: {gpu_name}")
-        else:
-            reason = os.environ.get("KRANVAL_DEVICE_REASON", "")
-            if reason:
-                emit(f"STATUS:Использую CPU: {reason}")
-            else:
-                emit("STATUS:Использую CPU")
-
-        options = {"fp16": device == "cuda", "verbose": False}
-        if language != "auto":
-            options["language"] = "ru" if language == "Russian" else "en"
-
-        model = None
+    if device == "cuda":
         try:
-            model = whisper.load_model(model_name, device=device)
-            emit("STATUS:Распознаю запись…")
-            result = model.transcribe(audio, **options)
-        except RuntimeError as exc:
-            is_cuda_oom = device == "cuda" and (
-                "out of memory" in str(exc).lower()
-                or "cuda error: out of memory" in str(exc).lower()
-            )
-            if not is_cuda_oom:
-                raise
-            emit("STATUS:Не хватает видеопамяти. Повторяю распознавание на CPU…")
-            del model
-            torch.cuda.empty_cache()
+            import ctranslate2
+
+            if ctranslate2.get_cuda_device_count() < 1:
+                emit("STATUS:CUDA runtime недоступен. Переключаюсь на CPU…")
+                device = "cpu"
+        except Exception as exc:
+            emit(f"STATUS:Не удалось загрузить CUDA runtime ({exc}). Переключаюсь на CPU…")
             device = "cpu"
-            options["fp16"] = False
-            model = whisper.load_model(model_name, device="cpu")
-            result = model.transcribe(audio, **options)
 
-        return result.get("text", "").strip()
+    try:
+        return _transcribe_once(source, model_path, device, language)
+    except Exception as exc:
+        message = str(exc).lower()
+        cuda_failure = device == "cuda" and any(
+            marker in message
+            for marker in (
+                "out of memory",
+                "cuda",
+                "cublas",
+                "cudnn",
+                "cudart",
+                "no nvidia",
+                "failed to load",
+                "dll load failed",
+            )
+        )
+        if not cuda_failure:
+            raise
 
-    raise ValueError(f"Неизвестная модель распознавания: {engine}")
+        emit("STATUS:Ошибка GPU. Повторяю распознавание на CPU…")
+        return _transcribe_once(source, model_path, "cpu", language)
 
 
 def main() -> int:
     if len(sys.argv) not in (4, 5):
-        emit("ERROR:Использование: backend.py <normalized.wav> <model> <language> [output.txt]")
+        emit("ERROR:Использование: backend.py <audio-or-video-file> <model> <language> [output.txt]")
         return 2
 
     source = Path(sys.argv[1]).expanduser().resolve()
     engine = sys.argv[2]
     language = sys.argv[3]
-    output = Path(sys.argv[4]).expanduser().resolve() if len(sys.argv) == 5 else source.with_suffix(".txt")
-
-    if not source.is_file():
-        emit("STATUS:Подготовленный аудиофайл не найден")
-        return 2
-    if engine not in WHISPER_MODELS and engine not in QWEN_MODELS:
-        emit(f"ERROR:Неизвестная модель: {engine}")
-        return 2
+    output = (
+        Path(sys.argv[4]).expanduser().resolve()
+        if len(sys.argv) == 5
+        else source.with_suffix(".txt")
+    )
 
     try:
-        emit("STATUS:Загружаю аудиоданные…")
-        text = transcribe(source, engine, language).strip()
+        emit("STATUS:Подготавливаю Faster-Whisper…")
+        text = transcribe(source, engine, language)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text + "\n", encoding="utf-8")
         emit(f"OUTPUT:{output}")
@@ -163,7 +182,7 @@ def main() -> int:
         emit("STATUS:Распознавание завершено")
         emit("PROGRESS:1")
         return 0
-    except Exception as exc:  # noqa: BLE001 - report engine errors to the UI
+    except Exception as exc:  # noqa: BLE001 - report backend errors to the UI
         emit("STATUS:Ошибка: " + str(exc))
         traceback.print_exc(file=sys.stdout)
         return 1

@@ -1,141 +1,67 @@
 # Windows installation / Установка Windows
 
-> **Important: the Windows preview is not ready to install yet.** The public release is still missing required BIN volumes and the complete NVIDIA asset set. Do not download or run the installer until all listed files are present.
->
-> **Важно: Windows preview пока не готов к установке.** В публичном релизе ещё нет обязательных BIN-томов и полного NVIDIA-комплекта. Не скачивай и не запускай установщик до появления всех перечисленных файлов.
-
-This guide applies to the **kranval audio 1.2.0 Windows x64 preview**.
+This guide applies to **kranval audio 1.3.0 for Windows x64**.
 
 ## English
 
-### Choose an edition
+### Main installer
 
-There are two editions. Download only one complete set.
+Download one file from [GitHub Releases](https://github.com/kranval/kranval-audio-transcriber/releases):
 
-**CPU edition**
-- Installed app: about 0.89 GB.
-- Download: about 279 MiB.
-- Works without an NVIDIA GPU or CUDA driver.
+- `kranval-audio-1.3.0-windows-x64-setup.exe`
 
-**NVIDIA CUDA edition**
-- Installed app: about 4.73 GB.
-- Download: about 2.47 GB.
-- Includes PyTorch with CUDA 11.8 for supported NVIDIA GPUs.
+The main installer contains the app, embedded CPython, the CPU inference engine (Faster-Whisper/CTranslate2), and media decoding libraries (PyAV). It does not contain PyTorch, CUDA, cuDNN, FFmpeg.exe, or speech-model weights.
 
-Open the [Windows preview release](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview).
+The measured 1.3.0 preview Setup is **132.76 MiB**; a fresh installation uses about **530 MiB**. Model weights are downloaded separately (the Base model used for testing was about **141 MiB**).
 
-### CPU edition — download
+Install per-user in the default folder or choose another location. A Start menu shortcut and uninstaller entry are created. On first launch the app checks for Microsoft Visual C++ Redistributable x64 and prompts for the official Microsoft runtime only when needed.
 
-- \`kranval-audio-1.2.0-windows-x64-cpu-setup.exe\`
-- \`kranval-audio-1.2.0-windows-x64-cpu-setup-1.bin\`
-- \`SHA256SUMS.txt\`
+### Download a speech model
 
-### NVIDIA edition — download
+Select Base, Small, Medium, Large-v3 Turbo, or Large-v3 in the app and click **Download**. Model files are stored in the user's Hugging Face cache. They are separate from the installer and are reused on subsequent launches.
 
-- \`kranval-audio-1.2.0-windows-x64-setup.exe\`
-- \`kranval-audio-1.2.0-windows-x64-setup-1.bin\`
-- \`kranval-audio-1.2.0-windows-x64-setup-2.bin\`
-- \`SHA256SUMS.txt\`
+### Optional NVIDIA acceleration
 
-Keep the Setup EXE and all matching BIN volumes together in the same folder. Do not mix CPU and NVIDIA files or rename the volumes.
+The application starts in CPU mode. When an NVIDIA GPU is detected, click **Connect NVIDIA**. The app checks whether compatible CUDA 12 / cuDNN 8 libraries are already available. If they are, it uses them without downloading another copy.
 
-### Verify downloads
+Otherwise, the app downloads a separate CUDA runtime archive (about 447 MiB) and installs it under the app's runtime folder. The main installer remains unchanged.
 
-Use PowerShell to calculate SHA-256 for each downloaded file and compare it with the matching line in SHA256SUMS.txt. Example for the CPU edition:
+For this CTranslate2 4.4.x build, the NVIDIA Windows driver must be **528.33 or newer**. Update the Game Ready or Studio driver first when the app reports an older version. The CUDA Toolkit does not need to be installed system-wide. If GPU initialization fails, recognition falls back to CPU.
 
-~~~powershell
-Get-FileHash .\kranval-audio-1.2.0-windows-x64-cpu-setup.exe -Algorithm SHA256
-Get-FileHash .\kranval-audio-1.2.0-windows-x64-cpu-setup-1.bin -Algorithm SHA256
-~~~
+### Verify and uninstall
 
-For the NVIDIA edition, check the NVIDIA Setup EXE and both NVIDIA BIN volumes.
+Compare the Setup SHA-256 with the value published in `SHA256SUMS.txt`. The current preview is not signed with a kranval code-signing certificate, so SmartScreen may show an unknown-publisher warning. Do not disable Defender or Windows security globally.
 
-### Run Setup
-
-1. Keep all files for the selected edition in one folder.
-2. Double-click the matching Setup EXE.
-3. Choose the install location or keep the default user-local path.
-4. Finish the wizard. A Start menu shortcut is created; a desktop shortcut is optional.
-
-The installer is per-user and does not normally need administrator permissions. On first application launch, the launcher checks for the Microsoft Visual C++ Redistributable x64. If it is missing or outdated, Windows displays a standard UAC prompt to install the official Microsoft runtime bundled with the app.
-
-### First launch and model download
-
-Whisper model weights are not part of either installer. Start kranval audio, keep the computer connected to the internet, and download a model in the app. **Whisper Small** is selected by default and recommended for most users. For a GTX 1650 (4 GB VRAM), use the NVIDIA edition with Small. The CPU edition performs recognition on the processor.
-
-After the model has downloaded, recognition runs locally. Audio and video files are not uploaded to a cloud transcription service.
-
-### SmartScreen and publisher warning
-
-The current Setup preview is not signed with a kranval code-signing certificate. SmartScreen may therefore show an unknown-publisher warning. Verify the files with SHA256SUMS.txt before running them. Do not disable Microsoft Defender or Windows security globally.
-
-### Uninstall
-
-Open Windows Settings → Apps → Installed apps, select **kranval audio**, and click Uninstall. Downloaded Whisper model caches are stored separately under the current user's profile and are not removed automatically.
+Uninstall through **Windows Settings → Apps → Installed apps → kranval audio**. Downloaded models are kept in the user's model cache.
 
 ## Русский
 
-### Выбери редакцию
+### Основной установщик
 
-Есть две версии. Скачай только один полный комплект файлов.
+Скачай один файл со страницы [GitHub Releases](https://github.com/kranval/kranval-audio-transcriber/releases):
 
-**CPU-версия**
-- Установленная программа: около 0,89 ГБ.
-- Загрузка: около 279 МиБ.
-- Работает без видеокарты NVIDIA и драйвера CUDA.
+- `kranval-audio-1.3.0-windows-x64-setup.exe`
 
-**NVIDIA CUDA-версия**
-- Установленная программа: около 4,73 ГБ.
-- Загрузка: около 2,47 ГБ.
-- Включает PyTorch с CUDA 11.8 для совместимых видеокарт NVIDIA.
+В основной установщик входят программа, встроенный CPython, CPU-движок Faster-Whisper/CTranslate2 и библиотеки чтения медиа PyAV. В нём нет PyTorch, CUDA, cuDNN, отдельного ffmpeg.exe и весов моделей.
 
-Открой [Windows preview-релиз](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview).
+Измеренный размер preview-установщика 1.3.0 — **132,76 МиБ**, после чистой установки программа занимает около **530 МиБ**. Веса моделей скачиваются отдельно (проверенная модель Base — около **141 МиБ**).
 
-### CPU-версия — скачай
+Установка выполняется для текущего пользователя. Можно оставить предложенную папку или выбрать другую. Создаются ярлык в меню «Пуск» и запись для удаления. При первом запуске приложение проверяет Microsoft Visual C++ Redistributable x64 и предлагает установить официальный компонент Microsoft, только если он действительно нужен.
 
-- \`kranval-audio-1.2.0-windows-x64-cpu-setup.exe\`
-- \`kranval-audio-1.2.0-windows-x64-cpu-setup-1.bin\`
-- \`SHA256SUMS.txt\`
+### Загрузка модели
 
-### NVIDIA-версия — скачай
+Выбери в программе Base, Small, Medium, Large-v3 Turbo или Large-v3 и нажми **«Загрузить»**. Файлы модели сохраняются в пользовательском кеше Hugging Face. Они не входят в установщик и повторно используются при следующих запусках.
 
-- \`kranval-audio-1.2.0-windows-x64-setup.exe\`
-- \`kranval-audio-1.2.0-windows-x64-setup-1.bin\`
-- \`kranval-audio-1.2.0-windows-x64-setup-2.bin\`
-- \`SHA256SUMS.txt\`
+### Дополнительное ускорение NVIDIA
 
-Положи Setup EXE и все соответствующие ему BIN-тома в одну папку. Не смешивай файлы CPU и NVIDIA-версий и не переименовывай тома.
+По умолчанию приложение работает на CPU. При обнаружении видеокарты NVIDIA нажми **«Подключить NVIDIA»**. Программа проверит, доступны ли совместимые библиотеки CUDA 12 / cuDNN 8 в системе. Если они уже есть, повторно скачивать их не нужно.
 
-### Проверь загрузку
+Если библиотек нет, приложение скачает отдельный архив CUDA runtime (около 447 МиБ) и установит его в папку приложения. Основной установщик при этом не меняется.
 
-В PowerShell вычисли SHA-256 каждого скачанного файла и сравни с соответствующей строкой в SHA256SUMS.txt. Пример для CPU-версии:
+Для этой сборки CTranslate2 4.4.x нужен драйвер NVIDIA **528.33 или новее**. Если версия ниже, сначала обнови Game Ready или Studio Driver. Полный CUDA Toolkit устанавливать в систему не требуется. При ошибке инициализации GPU распознавание переключается на CPU.
 
-~~~powershell
-Get-FileHash .\kranval-audio-1.2.0-windows-x64-cpu-setup.exe -Algorithm SHA256
-Get-FileHash .\kranval-audio-1.2.0-windows-x64-cpu-setup-1.bin -Algorithm SHA256
-~~~
+### Проверка и удаление
 
-Для NVIDIA-версии проверь NVIDIA Setup EXE и оба NVIDIA BIN-тома.
+Сверь SHA-256 Setup со значением из `SHA256SUMS.txt`. Текущая preview-сборка не подписана сертификатом издателя kranval, поэтому SmartScreen может показать предупреждение о неизвестном издателе. Не отключай Microsoft Defender или защиту Windows целиком.
 
-### Запусти установку
-
-1. Убедись, что все файлы выбранной версии лежат в одной папке.
-2. Дважды щёлкни по соответствующему Setup EXE.
-3. Выбери папку установки или оставь предложенный путь в профиле пользователя.
-4. Заверши мастер. Ярлык в меню «Пуск» создаётся автоматически; ярлык на рабочем столе можно включить отдельно.
-
-Установка выполняется для текущего пользователя и обычно не требует прав администратора. При первом запуске приложения launcher проверит Microsoft Visual C++ Redistributable x64. Если компонента нет или его версия устарела, Windows покажет стандартный запрос UAC для установки официального runtime Microsoft, включённого в комплект.
-
-### Первый запуск и загрузка модели
-
-Веса Whisper не входят ни в один из установщиков. Запусти kranval audio, подключи компьютер к интернету и загрузи модель прямо в приложении. По умолчанию выбрана **Whisper Small** — рекомендуемый вариант для большинства пользователей. Для GTX 1650 с 4 ГБ VRAM выбирай NVIDIA-версию и Small. CPU-версия выполняет распознавание на процессоре.
-
-После загрузки модели распознавание выполняется локально. Аудио- и видеофайлы не отправляются в облачный сервис транскрибации.
-
-### Предупреждение SmartScreen
-
-Текущие preview-сборки Setup не подписаны сертификатом издателя kranval. Поэтому SmartScreen может показать предупреждение о неизвестном издателе. Перед запуском проверь файлы по SHA256SUMS.txt. Не отключай Microsoft Defender или защиту Windows целиком.
-
-### Удаление
-
-Открой **Параметры Windows → Приложения → Установленные приложения**, найди **kranval audio** и нажми «Удалить». Скачанные веса Whisper находятся отдельно в пользовательском кеше и автоматически не удаляются.
+Удалить программу можно через **Параметры Windows → Приложения → Установленные приложения → kranval audio**. Скачанные модели останутся в кеше пользователя.

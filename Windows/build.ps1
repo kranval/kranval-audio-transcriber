@@ -1,28 +1,23 @@
 [CmdletBinding()]
 param(
     [string]$PythonVersion = "3.12.10",
-    [switch]$SkipFFmpeg,
-    [switch]$SkipInstaller,
-    [switch]$CpuOnly
+    [switch]$SkipInstaller
 )
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $BuildDir = Join-Path $Root "build\windows"
-$Variant = if ($CpuOnly) { "cpu" } else { "cuda" }
-$AppFolderName = if ($CpuOnly) { "kranval audio-cpu" } else { "kranval audio" }
+$Variant = "CPU base + optional NVIDIA runtime"
+$AppFolderName = "kranval audio"
 $StageDir = Join-Path $BuildDir $AppFolderName
 $DistDir = Join-Path $Root "dist"
 $AppDir = Join-Path $DistDir $AppFolderName
-$RequirementsFile = Join-Path $PSScriptRoot $(if ($CpuOnly) { "requirements-cpu.txt" } else { "requirements.txt" })
-$ZipOutputName = if ($CpuOnly) { "kranval-audio-windows-x64-cpu.zip" } else { "kranval-audio-windows-x64.zip" }
-$InstallerBaseName = if ($CpuOnly) { "kranval-audio-1.2.0-windows-x64-cpu-setup" } else { "kranval-audio-1.2.0-windows-x64-setup" }
+$RequirementsFile = Join-Path $PSScriptRoot "requirements.txt"
+$ZipOutputName = "kranval-audio-windows-x64.zip"
+$InstallerBaseName = "kranval-audio-1.3.0-windows-x64-setup"
 $VenvDir = Join-Path $BuildDir ".venv"
 $PythonZip = Join-Path $BuildDir "python-embed.zip"
-$FFmpegZip = Join-Path $BuildDir "ffmpeg-lgpl.zip"
 $PythonUrl = "https://www.python.org/ftp/python/$PythonVersion/python-$PythonVersion-embed-amd64.zip"
-$FFmpegRelease = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest"
-$FFmpegAsset = "ffmpeg-master-latest-win64-lgpl.zip"
 $VCRedistUrl = "https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9/VC_redist.x64.exe"
 $VCRedistSha256 = "9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9"
 
@@ -78,6 +73,10 @@ if (-not $HostPython) {
 }
 
 New-Item -ItemType Directory -Force $BuildDir, $DistDir | Out-Null
+$BuildTempDir = Join-Path $BuildDir "temp"
+New-Item -ItemType Directory -Force $BuildTempDir | Out-Null
+$env:TEMP = $BuildTempDir
+$env:TMP = $BuildTempDir
 if (-not (Test-Path (Join-Path $VenvDir "Scripts\python.exe"))) {
     Invoke-Checked $HostPython (@($HostPythonArgs) + @("-m", "venv", $VenvDir))
 }
@@ -121,7 +120,7 @@ if (-not (Test-Path $RequirementsFile)) {
     throw "Requirements file not found: $RequirementsFile"
 }
 Invoke-Checked $BuildPython @(
-    "-m", "pip", "install", "--no-build-isolation", "--target", $SitePackages,
+    "-m", "pip", "install", "--no-build-isolation", "--no-compile", "--target", $SitePackages,
     "-r", $RequirementsFile
 )
 
@@ -136,14 +135,6 @@ function Optimize-EmbeddedRuntime([string]$PackageRoot) {
         $RemovedBytes += ($StaticLinkLibraries | Measure-Object Length -Sum).Sum
         $RemovedFiles += $StaticLinkLibraries.Count
         $StaticLinkLibraries | Remove-Item -Force
-    }
-
-    $TorchHeaders = Join-Path $PackageRoot "torch\include"
-    if (Test-Path $TorchHeaders) {
-        $HeaderFiles = @(Get-ChildItem $TorchHeaders -File -Recurse -ErrorAction SilentlyContinue)
-        $RemovedBytes += ($HeaderFiles | Measure-Object Length -Sum).Sum
-        $RemovedFiles += $HeaderFiles.Count
-        Remove-Item $TorchHeaders -Recurse -Force
     }
 
     # Package test suites and benchmarks are not used by the end-user application.
@@ -184,60 +175,93 @@ Optimize-EmbeddedRuntime -PackageRoot $SitePackages
 
 Write-Step "Copy app source"
 Copy-Item (Join-Path $Root "Backend") (Join-Path $StageDir "Backend") -Recurse -Force
-Copy-Item $PSScriptRoot (Join-Path $StageDir "Windows") -Recurse -Force
-if (Test-Path (Join-Path $StageDir "Windows\__pycache__")) {
-    Remove-Item (Join-Path $StageDir "Windows\__pycache__") -Recurse -Force
+New-Item -ItemType Directory -Force (Join-Path $StageDir "Windows") | Out-Null
+foreach ($file in @("launcher.py", "kranval_audio.py", "gpu_runtime.py")) {
+    Copy-Item (Join-Path $PSScriptRoot $file) (Join-Path $StageDir "Windows") -Force
 }
 if (Test-Path (Join-Path $Root "Resources")) {
     Copy-Item (Join-Path $Root "Resources") (Join-Path $StageDir "Resources") -Recurse -Force
 }
+
+Write-Step "Generate multi-size Windows application icon"
+$IconSource = Join-Path $Root "Resources\kranval-icon.png"
+$IconPath = Join-Path $BuildDir "kranval-icon.ico"
+if (-not (Test-Path $IconSource)) {
+    throw "Application icon source not found: $IconSource"
+}
+Add-Type -AssemblyName System.Drawing
+$SourceImage = [System.Drawing.Bitmap]::new($IconSource)
+$IconEntries = @()
+try {
+    $CropSize = [Math]::Min($SourceImage.Width, $SourceImage.Height)
+    $CropX = [int](($SourceImage.Width - $CropSize) / 2)
+    $CropY = [int](($SourceImage.Height - $CropSize) / 2)
+    foreach ($IconSize in @(16, 24, 32, 48, 64, 128, 256)) {
+        $Bitmap = [System.Drawing.Bitmap]::new(
+            $IconSize, $IconSize, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb
+        )
+        try {
+            $Graphics = [System.Drawing.Graphics]::FromImage($Bitmap)
+            try {
+                $Graphics.Clear([System.Drawing.Color]::Transparent)
+                $Graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                $Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
+                $Graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+                $Destination = [System.Drawing.Rectangle]::new(0, 0, $IconSize, $IconSize)
+                $Source = [System.Drawing.Rectangle]::new($CropX, $CropY, $CropSize, $CropSize)
+                $Graphics.DrawImage($SourceImage, $Destination, $Source, [System.Drawing.GraphicsUnit]::Pixel)
+            } finally {
+                $Graphics.Dispose()
+            }
+            $Stream = [System.IO.MemoryStream]::new()
+            try {
+                $Bitmap.Save($Stream, [System.Drawing.Imaging.ImageFormat]::Png)
+                $IconEntries += ,([pscustomobject]@{ Size = $IconSize; Bytes = [byte[]]$Stream.ToArray() })
+            } finally {
+                $Stream.Dispose()
+            }
+        } finally {
+            $Bitmap.Dispose()
+        }
+    }
+} finally {
+    $SourceImage.Dispose()
+}
+$IconStream = [System.IO.File]::Open($IconPath, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+try {
+    $Writer = [System.IO.BinaryWriter]::new($IconStream)
+    try {
+        $Writer.Write([UInt16]0)
+        $Writer.Write([UInt16]1)
+        $Writer.Write([UInt16]$IconEntries.Count)
+        $ImageOffset = 6 + (16 * $IconEntries.Count)
+        foreach ($Entry in $IconEntries) {
+            $Dimension = if ($Entry.Size -eq 256) { [byte]0 } else { [byte]$Entry.Size }
+            $Writer.Write($Dimension)
+            $Writer.Write($Dimension)
+            $Writer.Write([byte]0)
+            $Writer.Write([byte]0)
+            $Writer.Write([UInt16]1)
+            $Writer.Write([UInt16]32)
+            $Writer.Write([UInt32]$Entry.Bytes.Length)
+            $Writer.Write([UInt32]$ImageOffset)
+            $ImageOffset += $Entry.Bytes.Length
+        }
+        foreach ($Entry in $IconEntries) {
+            $Writer.Write($Entry.Bytes)
+        }
+    } finally {
+        $Writer.Dispose()
+    }
+} finally {
+    $IconStream.Dispose()
+}
+Copy-Item $IconPath (Join-Path (Join-Path $StageDir "Resources") "kranval-icon.ico") -Force
+Write-Host "Created icon: $IconPath ($((Get-Item $IconPath).Length) bytes; 7 sizes)."
+
 foreach ($file in @("LICENSE", "README_RU.md")) {
     if (Test-Path (Join-Path $Root $file)) {
         Copy-Item (Join-Path $Root $file) $StageDir -Force
-    }
-}
-
-if (-not $SkipFFmpeg) {
-    Write-Step "Download and verify static LGPL FFmpeg"
-    if (-not (Test-Path $FFmpegZip)) {
-        Invoke-WebRequest -Uri "$FFmpegRelease/$FFmpegAsset" -OutFile $FFmpegZip
-    }
-    $ChecksumsFile = Join-Path $BuildDir "ffmpeg-checksums.sha256"
-    Invoke-WebRequest -Uri "$FFmpegRelease/checksums.sha256" -OutFile $ChecksumsFile
-    $ChecksumLine = Get-Content $ChecksumsFile | Where-Object { $_ -match [regex]::Escape($FFmpegAsset) } | Select-Object -First 1
-    if (-not $ChecksumLine) {
-        throw "FFmpeg asset checksum not found in the release checksum file."
-    }
-    $ExpectedHash = ($ChecksumLine -split '\s+')[0].ToLowerInvariant()
-    $ActualHash = (Get-FileHash $FFmpegZip -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($ActualHash -ne $ExpectedHash) {
-        throw "FFmpeg archive checksum mismatch. Expected $ExpectedHash, got $ActualHash."
-    }
-
-    $FFmpegExtract = Join-Path $BuildDir "ffmpeg-extract"
-    if (Test-Path $FFmpegExtract) {
-        Remove-Item $FFmpegExtract -Recurse -Force
-    }
-    Expand-Archive -LiteralPath $FFmpegZip -DestinationPath $FFmpegExtract -Force
-    $FFmpegExe = Get-ChildItem $FFmpegExtract -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
-    if (-not $FFmpegExe) {
-        throw "ffmpeg.exe not found in the FFmpeg archive."
-    }
-    Copy-Item $FFmpegExe.FullName (Join-Path $StageDir "ffmpeg.exe") -Force
-    $FFmpegLicense = Get-ChildItem $FFmpegExtract -File -Recurse |
-        Where-Object { $_.Name -match "LICENSE|COPYING|README" } |
-        Select-Object -First 5
-    if ($FFmpegLicense) {
-        $Notices = Join-Path $StageDir "ThirdPartyNotices"
-        New-Item -ItemType Directory -Force $Notices | Out-Null
-        foreach ($notice in $FFmpegLicense) {
-            Copy-Item $notice.FullName $Notices -Force
-        }
-    }
-    $FFmpegExePath = Join-Path $StageDir "ffmpeg.exe"
-    $LicenseText = cmd.exe /c "`"$FFmpegExePath`" -L 2>&1" | Out-String
-    if ($LASTEXITCODE -ne 0 -or $LicenseText -notmatch "LGPL|GNU Lesser General Public License") {
-        throw "The downloaded FFmpeg binary did not identify itself as LGPL."
     }
 }
 
@@ -298,6 +322,7 @@ Write-Step "Build native Windows launcher executable"
 Invoke-Checked $BuildPython @(
     "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--noconsole",
     "--name", "kranval audio",
+    "--icon", $IconPath,
     "--distpath", $StageDir,
     "--workpath", (Join-Path $BuildDir "pyinstaller-work"),
     "--specpath", $BuildDir,
@@ -308,15 +333,15 @@ Write-Step "Smoke test embedded runtime"
 $EmbeddedExe = Join-Path $EmbeddedPython "python.exe"
 $Smoke = @'
 import sys
-import torch
-import numpy
-import whisper
+import av
+import ctranslate2
+import faster_whisper
 import PySide6.QtWidgets
 print("PYTHON", sys.version)
-print("TORCH", torch.__version__)
-print("CUDA", torch.cuda.is_available())
-print("NUMPY", numpy.__version__)
-print("WHISPER", whisper.__file__)
+print("CTRANSLATE2", ctranslate2.__version__)
+print("CUDA_DEVICES", ctranslate2.get_cuda_device_count())
+print("PYAV", av.__version__)
+print("FASTER_WHISPER", faster_whisper.__version__)
 print("PYSIDE6", PySide6.QtWidgets.QApplication.__module__)
 '@
 $SmokeFile = Join-Path $BuildDir "smoke_test.py"
@@ -376,7 +401,7 @@ Add-Type -AssemblyName System.IO.Compression
     } finally {
         $ZipFileStream.Dispose()
     }
-    Write-Host "Created archive with $FileCount files (stored, no recompression)."
+    Write-Host "Created portable archive with $FileCount files (stored, no recompression)."
 
 if (-not $SkipInstaller) {
     Write-Step "Build Windows Setup installer"
@@ -398,8 +423,7 @@ if (-not $SkipInstaller) {
         throw "Inno Setup 7 is required to build the installer. Install it from https://jrsoftware.org/inno-setup/downloads or use -SkipInstaller for a portable folder only."
     }
     $InstallerCompiler = $CompilerCandidates[0]
-    $InstallerScriptName = if ($CpuOnly) { "installer-cpu.iss" } else { "installer.iss" }
-    $InstallerScript = Join-Path $PSScriptRoot $InstallerScriptName
+    $InstallerScript = Join-Path $PSScriptRoot "installer.iss"
     if (-not (Test-Path $InstallerScript)) {
         throw "Windows installer script not found: $InstallerScript"
     }
@@ -407,7 +431,7 @@ if (-not $SkipInstaller) {
     $InstallerOutput = Join-Path $DistDir "installer"
     $InstallerAssets = @(Get-ChildItem $InstallerOutput -File |
         Where-Object { $_.Name -like "$InstallerBaseName*" })
-    if ($InstallerAssets.Count -lt 2) {
+    if ($InstallerAssets.Count -lt 1) {
         throw "The Inno Setup installer output is incomplete."
     }
     foreach ($asset in $InstallerAssets) {
@@ -422,6 +446,7 @@ if (-not $SkipInstaller) {
 Write-Host ""
 Write-Host "Build completed:" -ForegroundColor Green
 Write-Host "Variant: $Variant"
+Write-Host "GPU runtime: downloaded separately when requested"
 Write-Host "Folder: $AppDir"
 Write-Host "Portable ZIP: $ZipOutput"
 if (-not $SkipInstaller) {
