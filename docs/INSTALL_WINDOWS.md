@@ -1,67 +1,59 @@
-# Windows installation / Установка Windows
+# kranval audio 1.3.0 — Windows installation
 
-This guide applies to **kranval audio 1.3.0 for Windows x64**.
+This guide is for the Windows 10/11 x64 test candidate.
 
-## English
+## 1. Download and verify
 
-### Main installer
+The single installer is named:
 
-Download one file from [GitHub Releases](https://github.com/kranval/kranval-audio-transcriber/releases):
+`kranval-audio-1.3.0-windows-x64-setup.exe`
 
-- `kranval-audio-1.3.0-windows-x64-setup.exe`
+The installer is not signed with a kranval publisher certificate. Windows SmartScreen may show an unknown-publisher warning. Verify the SHA-256 using the `SHA256SUMS.txt` file attached to the same GitHub release. Do not disable Defender or SmartScreen globally.
 
-The main installer contains the app, embedded CPython, the CPU inference engine (Faster-Whisper/CTranslate2), and media decoding libraries (PyAV). It does not contain PyTorch, CUDA, cuDNN, FFmpeg.exe, or speech-model weights.
+The installer is designed for per-user installation. No separate Python, FFmpeg or package manager is required.
 
-The measured 1.3.0 preview Setup is **132.76 MiB**; a fresh installation uses about **530 MiB**. Model weights are downloaded separately (the Base model used for testing was about **141 MiB**).
+## 2. Install and start
 
-Install per-user in the default folder or choose another location. A Start menu shortcut and uninstaller entry are created. On first launch the app checks for Microsoft Visual C++ Redistributable x64 and prompts for the official Microsoft runtime only when needed.
+1. Download the Setup EXE and `SHA256SUMS.txt` from the same release.
+2. Verify the file's SHA-256 checksum.
+3. Run Setup and follow the prompts.
+4. Start **kranval audio** from the Start menu or desktop shortcut.
+5. On first launch, choose a Whisper model and language.
+6. Select a media file and click **Transcribe**.
 
-### Download a speech model
+The first run downloads the selected model. Model files are stored in the user's local Hugging Face cache and are reused on later launches.
 
-Select Base, Small, Medium, Large-v3 Turbo, or Large-v3 in the app and click **Download**. Model files are stored in the user's Hugging Face cache. They are separate from the installer and are reused on subsequent launches.
+## 3. Supported files
 
-### Optional NVIDIA acceleration
+The application extracts an audio stream from common formats such as WAV, MP3, M4A/AAC, FLAC, OGG/Opus, MP4, MOV, AVI and WebM. Audio is normalized to mono, 16 kHz float32 PCM before recognition.
 
-The application starts in CPU mode. When an NVIDIA GPU is detected, click **Connect NVIDIA**. The app checks whether compatible CUDA 12 / cuDNN 8 libraries are already available. If they are, it uses them without downloading another copy.
+The app transcribes audio; it does not edit or re-encode the video output.
 
-Otherwise, the app downloads a separate CUDA runtime archive (about 447 MiB) and installs it under the app's runtime folder. The main installer remains unchanged.
+## 4. CPU and NVIDIA
 
-For this CTranslate2 4.4.x build, the NVIDIA Windows driver must be **528.33 or newer**. Update the Game Ready or Studio driver first when the app reports an older version. The CUDA Toolkit does not need to be installed system-wide. If GPU initialization fails, recognition falls back to CPU.
+CPU recognition works without a discrete GPU.
 
-### Verify and uninstall
+NVIDIA acceleration is optional. Choose **Connect NVIDIA** in the application. The app checks the driver and existing CUDA/cuDNN runtime. If it needs to download a runtime, it shows the relevant NVIDIA terms and asks for explicit acceptance before downloading.
 
-Compare the Setup SHA-256 with the value published in `SHA256SUMS.txt`. The current preview is not signed with a kranval code-signing certificate, so SmartScreen may show an unknown-publisher warning. Do not disable Defender or Windows security globally.
+For CTranslate2 4.4.x with CUDA 12, use an NVIDIA driver version 528.33 or later. A GPU appearing in the device list does not guarantee that inference works; test with an actual transcription. If CUDA initialization or inference fails, the backend can fall back to CPU.
 
-Uninstall through **Windows Settings → Apps → Installed apps → kranval audio**. Downloaded models are kept in the user's model cache.
+The 1.3.0 build-host verification detected a GTX 1650, but did not complete a CUDA transcription. Please test CUDA inference on your own NVIDIA computer and include the GPU model and driver version in any report.
 
-## Русский
+## 5. Uninstall
 
-### Основной установщик
+Use **Settings → Apps → Installed apps → kranval audio → Uninstall**, or the uninstaller in the Start menu.
 
-Скачай один файл со страницы [GitHub Releases](https://github.com/kranval/kranval-audio-transcriber/releases):
+The application directory and bundled runtime are removed. The downloaded Whisper model cache and the separate user download folder are retained.
 
-- `kranval-audio-1.3.0-windows-x64-setup.exe`
+## 6. Test candidate status
 
-В основной установщик входят программа, встроенный CPython, CPU-движок Faster-Whisper/CTranslate2 и библиотеки чтения медиа PyAV. В нём нет PyTorch, CUDA, cuDNN, отдельного ffmpeg.exe и весов моделей.
+The candidate passed on the build host:
+- 27/27 unit and regression tests;
+- CPU speech transcription through the bundled FFmpeg and Whisper Base;
+- decoding tests for ten audio/video formats;
+- GUI launch from the installed application;
+- silent installation and complete uninstall.
 
-Измеренный размер preview-установщика 1.3.0 — **132,76 МиБ**, после чистой установки программа занимает около **530 МиБ**. Веса моделей скачиваются отдельно (проверенная модель Base — около **141 МиБ**).
+CUDA inference and external library licensing review for the FFmpeg binary are still pending. This is a test candidate, not an unrestricted final public release.
 
-Установка выполняется для текущего пользователя. Можно оставить предложенную папку или выбрать другую. Создаются ярлык в меню «Пуск» и запись для удаления. При первом запуске приложение проверяет Microsoft Visual C++ Redistributable x64 и предлагает установить официальный компонент Microsoft, только если он действительно нужен.
-
-### Загрузка модели
-
-Выбери в программе Base, Small, Medium, Large-v3 Turbo или Large-v3 и нажми **«Загрузить»**. Файлы модели сохраняются в пользовательском кеше Hugging Face. Они не входят в установщик и повторно используются при следующих запусках.
-
-### Дополнительное ускорение NVIDIA
-
-По умолчанию приложение работает на CPU. При обнаружении видеокарты NVIDIA нажми **«Подключить NVIDIA»**. Программа проверит, доступны ли совместимые библиотеки CUDA 12 / cuDNN 8 в системе. Если они уже есть, повторно скачивать их не нужно.
-
-Если библиотек нет, приложение скачает отдельный архив CUDA runtime (около 447 МиБ) и установит его в папку приложения. Основной установщик при этом не меняется.
-
-Для этой сборки CTranslate2 4.4.x нужен драйвер NVIDIA **528.33 или новее**. Если версия ниже, сначала обнови Game Ready или Studio Driver. Полный CUDA Toolkit устанавливать в систему не требуется. При ошибке инициализации GPU распознавание переключается на CPU.
-
-### Проверка и удаление
-
-Сверь SHA-256 Setup со значением из `SHA256SUMS.txt`. Текущая preview-сборка не подписана сертификатом издателя kranval, поэтому SmartScreen может показать предупреждение о неизвестном издателе. Не отключай Microsoft Defender или защиту Windows целиком.
-
-Удалить программу можно через **Параметры Windows → Приложения → Установленные приложения → kranval audio**. Скачанные модели останутся в кеше пользователя.
+See [Windows release notes](RELEASE_WINDOWS_RU.md), [test audit](WINDOWS-RELEASE-AUDIT.md), [dependency notices](../THIRD_PARTY_NOTICES_WINDOWS.md) and [source-code offer](../THIRD_PARTY_SOURCE_OFFER_WINDOWS.md).
