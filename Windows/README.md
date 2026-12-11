@@ -1,82 +1,117 @@
-# kranval audio — Windows
+# kranval audio — Windows 10/11 x64
 
-Windows-версия программы для локальной расшифровки аудио и видео. Интерфейс — PySide6, распознавание — Faster-Whisper на базе CTranslate2. Медиафайлы читает PyAV: отдельный FFmpeg.exe и конвертация во временный WAV не нужны.
+This guide covers the Windows application, end-user requirements, NVIDIA acceleration and developer build process.
 
-## Установка
+## Windows 1.3.0 status
 
-Используется один основной установщик:
+Version 1.3.0 is a **test candidate**. It has passed local CPU inference, GUI launch, media decoding, silent installation and uninstall tests on the build computer. It has not yet been approved as an unrestricted public release.
 
-- **kranval-audio-1.3.0-windows-x64-setup.exe**
-- SHA256SUMS.txt — контрольная сумма после публикации.
+| Item | Candidate details |
+|---|---|
+| Installer | `kranval-audio-1.3.0-windows-x64-setup.exe` |
+| Setup size | 142,781,201 bytes (about 136.1 MiB) |
+| Fresh installation | about 461 MiB |
+| Embedded Python | CPython 3.12.16 |
+| Recognition | Faster-Whisper 1.2.1 / CTranslate2 4.4.0 |
+| Media decoding | FFmpeg 9.1 shared runtime, separate process |
+| GUI | PySide6 Essentials 6.12.1, reduced QtCore/Gui/Widgets |
+| Model files | Downloaded separately on first use |
+| NVIDIA CUDA/cuDNN | Optional; downloaded separately after consent |
 
-Основной пакет включает интерфейс, встроенный CPython, CPU-движок распознавания и необходимые библиотеки. Он не включает веса моделей, CUDA, cuDNN или PyTorch. Поэтому установка не требует видеокарты NVIDIA и остаётся работоспособной на CPU.
+**Do not use the old [Windows 1.2.0 preview](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview).** That release is incomplete.
 
-Измеренный размер preview-сборки 1.3.0: **132,76 МиБ** для установщика и около **530 МиБ** после чистой установки. Веса моделей скачиваются отдельно; например, Whisper Base занимает около **141 МиБ**.
+## What the user needs
 
-Скачай Setup со страницы [GitHub Releases](https://github.com/kranval/kranval-audio-transcriber/releases). Установка выполняется для текущего пользователя:
+- Windows 10 or Windows 11, 64-bit.
+- An internet connection for the first model download.
+- No separate Python, FFmpeg or package manager is required.
+- CPU recognition works without an NVIDIA GPU.
+- For NVIDIA acceleration, a supported NVIDIA GPU and compatible driver are required.
 
-%LOCALAPPDATA%\Programs\kranval audio
+The installer is not code-signed with a kranval publisher certificate. Windows SmartScreen may show an unknown-publisher warning. Do not disable Defender or SmartScreen globally; verify the installer checksum before running it.
 
-Установщик создаёт ярлык в меню «Пуск» и запись для удаления в параметрах Windows. На первом запуске launcher проверяет Microsoft Visual C++ Redistributable x64 и при необходимости предлагает установить официальный runtime.
+## Install, first run and remove
 
-## Модели распознавания
+1. Download the single Setup EXE from the matching GitHub preview release once it is published.
+2. Verify it against `SHA256SUMS.txt`.
+3. Run Setup. It installs per-user and creates a Start menu shortcut.
+4. Launch **kranval audio**.
+5. Choose a Whisper model and language. The first run downloads model weights to the user's Hugging Face cache.
+6. Select a media file and click **Transcribe**.
+7. To remove the app, use **Settings → Apps → Installed apps → kranval audio → Uninstall** or the Start menu uninstaller.
 
-Веса моделей не входят в установщик. После запуска выбери модель и скачай её из интерфейса. Файлы сохраняются в пользовательском кеше Hugging Face и повторно не загружаются при каждом запуске.
+The app folder and bundled runtime are removed on uninstall. The Whisper model cache and the separate user download folder are retained.
 
-| Модель | Примерный объём весов | Назначение |
-|---|---:|---|
-| Base | 150 МБ | Минимальная нагрузка, скорость важнее точности |
-| Small | около 500 МБ | Рекомендуется для большинства записей |
-| Medium | около 1,5 ГБ | Более высокая точность |
-| Large-v3 Turbo | около 1,6 ГБ | Быстрее на производительных GPU |
-| Large-v3 | около 3 ГБ | Максимальная точность, высокая нагрузка |
+## Supported media
 
-Фактический объём зависит от ревизии модели и формата файлов в репозитории поставщика.
+The app decodes audio streams from common audio files and video containers, including WAV, MP3, M4A/AAC, FLAC, OGG/Opus, WebM, MP4, MOV and AVI. The decoder normalizes audio to 16 kHz, mono, float32 PCM before recognition. Video is used as a source of audio; the app does not perform video editing.
 
-## NVIDIA GPU — дополнительный компонент
+## Models
 
-Основной установщик не содержит CUDA. При наличии NVIDIA GPU можно нажать **«Подключить NVIDIA»** в приложении. Программа проверит драйвер и наличие библиотек. Если совместимый CUDA runtime уже доступен в системе, он будет использован без дополнительной загрузки.
+The app offers Whisper Base, Small, Medium, Large-v3 Turbo and Large-v3. Model weights are not included in the installer. They are downloaded separately and stored in the user cache; later runs reuse the cached files.
 
-Если библиотек нет, приложение предложит загрузить отдельный компонент CUDA 12 + cuDNN 8. Размер исходного архива — около 447 МиБ. Он устанавливается в папку приложения и не влияет на размер основного Setup.
+For an NVIDIA GPU with 4 GB VRAM, start with Base or Small. Medium and larger models may exceed available VRAM. CPU is available when the GPU runtime is missing or fails.
 
-Для этой сборки CTranslate2 4.4.x требуется драйвер NVIDIA **528.33 или новее**. Более старый драйвер не обновляется автоматически: установи свежий Game Ready или Studio Driver с сайта NVIDIA, затем повтори подключение GPU. Без обновления распознавание продолжит работать на CPU.
+## NVIDIA CUDA acceleration
 
-На GTX 1650 с 4 ГБ VRAM начни с Whisper Small или Base. Большие модели могут не помещаться в видеопамять; в этом случае используется CPU.
+The base Setup does not contain CUDA/cuDNN. When the user selects **Connect NVIDIA**, the app checks the driver and existing runtime. If a compatible runtime is not found, it asks the user to review and accept the applicable NVIDIA license terms before downloading the pinned runtime packages.
 
-## Требования
+- CTranslate2 4.4.x requires NVIDIA driver 528.33 or later for CUDA 12.
+- CUDA/cuDNN are an optional add-on, not required for CPU recognition.
+- The backend checks that CTranslate2 can see the GPU and attempts actual CUDA inference.
+- A CUDA initialization or inference error should return to CPU mode where possible.
 
-- Windows 10 или Windows 11 x64.
-- Интернет для первой загрузки выбранной модели.
-- Microsoft Visual C++ Redistributable x64 (установщик проверяет его наличие).
-- NVIDIA GPU и драйвер 528.33+ — только для дополнительного CUDA-ускорения.
+Device enumeration is not the same as a successful GPU transcription. The Windows 1.3.0 candidate detected a GTX 1650 on the build host, but an actual CUDA transcription was **not tested** in that session. Please test the NVIDIA path on a separate machine and report the GPU model, driver version and exact error/output.
 
-Аудио и видео обрабатываются локально. Исходные записи не отправляются на сервер распознавания. Результат сохраняется в TXT рядом с исходным файлом.
+## Build from source
 
-## Удаление
+### Requirements
 
-Открой **Параметры Windows → Приложения → Установленные приложения**, найди **kranval audio** и выбери «Удалить». Загруженные модели хранятся отдельно в кеше пользователя; удаление приложения не удаляет их автоматически.
+- Windows x64 build host.
+- Internet access for pinned Python runtime, wheels and FFmpeg source/binaries.
+- Inno Setup 7.
+- The project's Windows build script prepares the isolated build environment and embedded Python runtime.
 
-## Сборка из исходников
+### Build
 
-Нужны Windows x64, Python 3.12 x64, Microsoft Visual C++ Redistributable x64 и [Inno Setup 7](https://jrsoftware.org/inno-setup/downloads).
+From PowerShell in the repository root:
 
-В PowerShell из корня репозитория:
-
-~~~powershell
+```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\Windows\build.ps1
-~~~
+```
 
-Сборщик создаёт отдельную среду для инструментов сборки, загружает embedded CPython, устанавливает закреплённые зависимости Faster-Whisper/CTranslate2, выполняет smoke test и собирает один Inno Setup установщик. CUDA и веса моделей в основной пакет не включаются.
+The build script verifies dependency hashes, patches Faster-Whisper so PyAV is not required for path decoding, installs pinned wheels without pulling undeclared dependencies, includes the separate FFmpeg runtime, prunes unused Qt modules and plugins, runs a runtime smoke test and compiles the Inno Setup installer.
 
-## Архитектура
+The current candidate uses the pinned FFmpeg archive whose SHA-256 is checked by the script. It is configured as a shared LGPL build with GPL/nonfree options and x264/x265 disabled. Exact source commit and builder provenance are supplied in the separate FFmpeg source bundle.
 
-- Windows/kranval_audio.py — интерфейс, выбор CPU/GPU и запуск backend.
-- Windows/gpu_runtime.py — необязательная загрузка и установка CUDA 12 / cuDNN 8.
-- Windows/launcher.py — небольшой EXE launcher.
-- Windows/build.ps1 — воспроизводимая сборка основного пакета.
-- Backend/backend.py — распознавание через Faster-Whisper/CTranslate2.
-- Backend/model_manager.py — загрузка и проверка закреплённых ревизий моделей.
-- PyAV — чтение аудио/видео без отдельного FFmpeg.exe.
+### Tests
 
-Qwen3-ASR через MLX доступен только на macOS Apple Silicon и в Windows не включён.
+Run the regression suite from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+The candidate's recorded test results are in [WINDOWS-RELEASE-AUDIT.md](../docs/WINDOWS-RELEASE-AUDIT.md).
+
+## Licensing and source materials
+
+The app source code is MIT-licensed. The Windows runtime contains separately licensed components; the exact notices and source-code offers are provided in:
+
+- [Windows third-party notices](../THIRD_PARTY_NOTICES_WINDOWS.md)
+- [Windows dependency inventory](DEPENDENCY_LICENSES.md)
+- [Windows source-code offer](../THIRD_PARTY_SOURCE_OFFER_WINDOWS.md)
+- [Release audit](../docs/WINDOWS-RELEASE-AUDIT.md)
+
+Qt/PySide/Shiboken source materials and an FFmpeg source/provenance archive are intended to accompany the Windows test candidate as separate release assets. The FFmpeg package also contains external libraries with their own licenses. Those DLL-level licenses and notices remain under review, so this build must not be presented as a fully cleared final public release until that review is complete.
+
+## Project files
+
+- `kranval_audio.py` — GUI and process management.
+- `gpu_runtime.py` — optional CUDA/cuDNN runtime download and validation.
+- `launcher.py` — native Windows launcher.
+- `build.ps1` — embedded runtime and installer build.
+- `installer.iss` — Inno Setup definition.
+- `../Backend/backend.py` — media decode and recognition pipeline.
+- `../Backend/model_manager.py` — model download and validation.
