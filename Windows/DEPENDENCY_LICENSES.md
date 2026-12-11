@@ -53,3 +53,5 @@ This manifest is package-metadata evidence, not a legal opinion and not a substi
 - QtBase/PySide6/Shiboken6 corresponding source: kranval-audio-1.3.0-qt-source.zip.
 - FFmpeg exact source and build provenance: kranval-audio-1.3.0-ffmpeg-source.zip.
 - Source archives are separate release assets. Their exact SHA-256 values are recorded in the source-code offer and release SHA256SUMS.txt.
+
+- The CycloneDX SBOM currently lists 32 application/runtime components but does not expand the static FFmpeg dependency tree. Some entries have no SPDX expression (including the app package and several Python packages), and PySide6/Shiboken6 have duplicate case/name variants. Treat the SBOM as preliminary, not as a complete license inventory.
