@@ -1,68 +1,52 @@
-# Installing kranval audio on Windows
+# kranval audio 1.3.0 — Windows installation
 
-This guide describes the Windows x64 build **1.3.0**.
+This guide is for the Windows 10/11 x64 test candidate.
 
-> **Release status:** build 1.3.0 has been tested on test computers, but the public installer has not been released yet. The project is completing a review of bundled binary-component licenses and the source of the optional CUDA runtime. Do not download the test Setup from unofficial sources.
+## 1. Download and verify
 
-The older [Windows 1.2.0 preview](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) is explicitly marked as incomplete. **Do not install it.**
+The installer is named kranval-audio-1.3.0-windows-x64-setup.exe.
 
-## Requirements
+The installer is not signed with a kranval publisher certificate. Windows SmartScreen may show an unknown-publisher warning. Verify its SHA-256 using SHA256SUMS.txt from the same GitHub release. Do not disable Defender or SmartScreen globally.
 
-- Windows 10 or Windows 11, 64-bit.
-- Internet access for the first model download.
-- Microsoft Visual C++ Redistributable x64. The app includes the official installer and checks the runtime on first launch.
-- An NVIDIA GPU is optional. CPU transcription works without CUDA.
+The installer is designed for per-user installation. No separate Python, FFmpeg or package manager is required.
 
-## Installer size and installation
+## 2. Install and start
 
-The tested build contains one file:
+1. Download the Setup EXE and SHA256SUMS.txt from the same release.
+2. Verify the installer checksum.
+3. Run Setup and follow the wizard.
+4. Start kranval audio from the Start menu or desktop shortcut.
+5. On first launch, choose a Whisper model and language.
+6. Select a media file and click Transcribe.
 
-`kranval-audio-1.3.0-windows-x64-setup.exe`
+The selected model is downloaded on first use and stored in the local Hugging Face cache. Later launches reuse the cached model.
 
-Its size is **139,464,200 bytes (133.00 MiB)**. A clean installation uses about **530 MiB**. These measurements refer to the local test build; the checksum and download link will be added after the official release is published.
+## 3. Supported files
 
-Per-user installation defaults to:
+The app extracts audio from WAV, MP3, M4A/AAC, FLAC, OGG/Opus, MP4, MOV, AVI and WebM. Audio is normalized to mono, 16 kHz float32 PCM before recognition.
 
-`%LOCALAPPDATA%\Programs\kranval audio`
+The app transcribes audio from video; it does not edit or re-encode video.
 
-Setup creates a Start menu shortcut and a desktop shortcut (enabled by default). The application and shortcut icons are bundled. The app uses its embedded CPython runtime; a system Python installation is not required.
+## 4. CPU and NVIDIA
 
-## First launch and model download
+CPU recognition works without a discrete GPU.
 
-Speech-model weights are not included in Setup. Choose a model in the app and click **Download**. Files are stored in the user's Hugging Face cache and reused on later launches.
+NVIDIA acceleration is optional. Select Connect NVIDIA. The app checks the driver and existing CUDA/cuDNN runtime. If a download is required, it displays NVIDIA's terms and asks for explicit consent first.
 
-Available Whisper models:
+CTranslate2 4.4.x with CUDA 12 requires NVIDIA driver 528.33 or later. A GPU appearing in the device list does not guarantee that GPU inference works; verify with an actual transcription. If CUDA initialization or inference fails, the backend can fall back to CPU.
 
-| Model | Approximate size | Estimated VRAM |
-|---|---:|---:|
-| Base | 141 MiB | from 1.35 GiB |
-| Small | about 460 MiB | from 2.45 GiB |
-| Medium | varies by revision | about 5.5 GiB |
-| Large-v3 Turbo | varies by revision | about 6.5 GiB |
-| Large-v3 | varies by revision | about 10.5 GiB |
+The build host detected a GTX 1650, but did not complete a CUDA transcription. For independent testing, record the GPU model and driver version.
 
-These are estimates, not guaranteed memory requirements. Actual use depends on compute type, recording length and concurrent workload. Small is marked as recommended for most recordings; Base is smaller and faster but less accurate.
+## 5. Uninstall
 
-## Optional NVIDIA acceleration
+Use Settings → Apps → Installed apps → kranval audio → Uninstall, or the uninstaller in the Start menu.
 
-The application starts in CPU mode. When an NVIDIA GPU is available, click **Connect NVIDIA**. The app checks the driver and whether CUDA 12 / cuDNN 8 libraries are available.
+The application directory and bundled runtime are removed. The Whisper model cache and the separate user download folder are retained.
 
-CTranslate2 4.4.x requires NVIDIA driver **528.33 or newer**. A full CUDA Toolkit installation is not required. If compatible libraries are already available, the app uses them. Otherwise it offers a separate runtime archive download of about **447 MiB**. This runtime is not part of Setup and is downloaded only after the user explicitly opts in.
+## 6. Test candidate status
 
-If the GPU or CUDA runtime is unavailable, the application continues on CPU. Full validation of CUDA installation and GPU inference across a range of NVIDIA cards is still part of the release checklist; treat GPU acceleration as an additional preview feature until that validation is complete.
+The build host passed 27/27 unit and regression tests, CPU speech transcription through FFmpeg and Whisper Base, decoding tests for ten media types, GUI launch from the installed application, installation and complete uninstall.
 
-## Privacy and output
+CUDA inference and external library licensing review for the FFmpeg binary are still pending. This is a test candidate, not an unrestricted final public release.
 
-Audio and video are opened and processed locally. Source recordings are not sent to a cloud transcription service. Internet access is used to download the selected model and, when explicitly requested, the optional NVIDIA runtime.
-
-You can edit the transcript, copy it or save it as UTF-8 TXT beside the source media.
-
-## Verify and uninstall
-
-After the release is published, download `SHA256SUMS.txt` alongside Setup and verify the checksum before running it. The current test build is not signed with a kranval publisher certificate, so Windows SmartScreen may show an unknown-publisher warning. Do not disable Microsoft Defender or Windows security globally.
-
-Uninstall through **Windows Settings → Apps → Installed apps → kranval audio**. Downloaded models remain in the user's cache and are not removed automatically.
-
-## Build from source
-
-Developer and build instructions are in [Windows/README.md](../Windows/README.md).
+See RELEASE_WINDOWS_EN.md and WINDOWS-RELEASE-AUDIT.md.
