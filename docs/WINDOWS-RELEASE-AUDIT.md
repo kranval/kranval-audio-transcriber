@@ -22,6 +22,7 @@ The Setup is unsigned. Windows SmartScreen may show an unknown-publisher warning
 | PowerShell parser: Windows/build.ps1 | PASS |
 | Unit/regression suite | PASS — 38/38, including macOS and Windows backend tests |
 | Backend separation | PASS — macOS backend and model manager remain under `Backend/`; Windows uses `Windows/backend.py` and `Windows/model_manager.py` |
+| macOS app runtime | PASS — installed app launched on Apple Silicon M1 and displayed its window; 11/11 shared-backend tests passed; actual Whisper Base inference completed with the embedded CPython 3.12.16 runtime |
 | Faster-Whisper no-PyAV patch | PASS — import and metadata smoke test |
 | PyAV absence in embedded runtime | PASS — no av package or dist-info |
 | FFmpeg profile | PASS — LGPL v3 build; GPL/nonfree options absent; x264/x265 disabled |
@@ -36,7 +37,7 @@ The Setup is unsigned. Windows SmartScreen may show an unknown-publisher warning
 | CUDA device visibility | PASS — CTranslate2 detected one NVIDIA GPU (GTX 1650, driver 621.47) |
 | CUDA inference | PASS — actual Faster-Whisper Base inference on GTX 1650 with CTranslate2 4.4.0 and CUDA/cuDNN; no CPU fallback |
 
-The CPU recognition test confirmed the complete decode-to-inference path. A separate GPU run completed successfully on the GTX 1650; the short synthetic-speech transcript was not used as an accuracy benchmark.
+The CPU recognition test confirmed the complete Windows decode-to-inference path. A separate GPU run completed successfully on the GTX 1650; the short synthetic-speech transcript was not used as an accuracy benchmark. The macOS installed app also completed a real Whisper Base inference on Apple Silicon. Qwen3-ASR inference was not run on the validation Mac because its model weights were not cached; the Qwen path remains covered by unit tests only.
 
 ## Distribution and licensing notes
 
@@ -52,8 +53,8 @@ The CPU recognition test confirmed the complete decode-to-inference path. A sepa
 1. Install on a clean Windows 10/11 x64 machine with no Python installed.
 2. First run on CPU; test WAV, MP3, M4A, FLAC, OGG and common video containers.
 3. Try several Whisper models and confirm that downloads are cached between runs.
-4. On NVIDIA systems, verify optional CUDA/cuDNN setup after accepting NVIDIA terms, then confirm actual CUDA transcription (not just device detection).
-5. On NVIDIA systems, verify the optional runtime setup and GPU inference. This build host has already passed an actual CUDA inference test.
+4. On an independent NVIDIA system, repeat the optional CUDA/cuDNN setup and actual GPU transcription test; the GTX 1650 build-host test has passed.
+
 6. Uninstall and verify that the application directory is removed while the model cache and user data remain.
 
 This record documents tests performed on the build host. It does not replace testing on independent target machines.
