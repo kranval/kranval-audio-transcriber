@@ -20,7 +20,7 @@ The Setup is unsigned. Windows SmartScreen may show an unknown-publisher warning
 |---|---|
 | Python compilation: backend and patch scripts | PASS |
 | PowerShell parser: Windows/build.ps1 | PASS |
-| Unit/regression suite | PASS — 38/38, including macOS and Windows backend tests |
+| Unit/regression suite | PASS — 40/40, including GPU runtime and Windows backend regression tests |
 | Backend separation | PASS — macOS backend and model manager remain under `Backend/`; Windows uses `Windows/backend.py` and `Windows/model_manager.py` |
 | macOS app runtime | PASS — installed app launched on Apple Silicon M1 and displayed its window; 11/11 shared-backend tests passed; actual Whisper Base inference completed with the embedded CPython 3.12.16 runtime |
 | Faster-Whisper no-PyAV patch | PASS — import and metadata smoke test |
@@ -58,3 +58,14 @@ The CPU recognition test confirmed the complete Windows decode-to-inference path
 6. Uninstall and verify that the application directory is removed while the model cache and user data remain.
 
 This record documents tests performed on the build host. It does not replace testing on independent target machines.
+
+## Re-verification after restoring the NVIDIA runtime source
+
+- The corrected `Windows/gpu_runtime.py` was recovered byte-for-byte from the installed Windows validation copy (SHA-256 `9efdfd5b9c7c8c731fab2e92b714b61bef2d01cbd2f6a49b36d85079026c03c8`). It downloads pinned NVIDIA-published cuBLAS/cuDNN wheels, validates their SHA-256 values, extracts only required DLLs, records license metadata, and requires explicit NVIDIA EULA acceptance.
+- The UI passes the same `--nvidia-eula-accepted` CLI flag enforced by the runtime. Two regression tests protect this contract.
+- Full suite after recovery: 40/40 passed. Python compileall, PowerShell parser, and `git diff --check` passed.
+- The installed application launched and closed normally. Its backend decoded a synthetic Russian WAV with bundled FFmpeg and completed Faster-Whisper Base inference on GTX 1650 / driver 621.47 / CTranslate2 4.4.0 with CUDA explicitly selected and no CPU fallback. This is a smoke test, not an accuracy benchmark.
+
+## Rebuild status
+
+A new Windows installer has **not** been built from the recovered source tree. The clean worktree lacks the build lock expected by `Windows/build.ps1` (`Windows/build-requirements.lock.txt`, installed with `--require-hashes`) and the prepared, hash-pinned FFmpeg runtime archive/extracted input required by that script. The existing installed validation copy is evidence for runtime behavior, not a substitute for those reproducible build inputs. Keep the GitHub release in draft and do not treat its existing installer as rebuilt from this correction.

@@ -35,7 +35,7 @@ NVIDIA acceleration is optional. Choose **Connect NVIDIA** in the application. T
 
 For CTranslate2 4.4.x with CUDA 12, use an NVIDIA driver version 528.33 or later. A GPU appearing in the device list does not guarantee that inference works; test with an actual transcription. If CUDA initialization or inference fails, the backend can fall back to CPU.
 
-The 1.3.0 build-host verification detected a GTX 1650, but did not complete a CUDA transcription. Please test CUDA inference on your own NVIDIA computer and include the GPU model and driver version in any report.
+The build host completed an actual Faster-Whisper Base transcription on a GTX 1650 (driver 621.47) using CTranslate2 4.4.0 and CUDA/cuDNN, with CUDA explicitly selected and no CPU fallback. This synthetic-speech smoke test validates the GPU path, not transcription accuracy; independent NVIDIA hardware remains untested. This verifies the existing validation installation; the draft installer has not yet been rebuilt from the corrected source tree.
 
 ## 5. Uninstall
 
@@ -52,6 +52,6 @@ The candidate passed on the build host:
 - GUI launch from the installed application;
 - silent installation and complete uninstall.
 
-CUDA inference and external library licensing review for the FFmpeg binary are still pending. This is a test candidate, not an unrestricted final public release.
+CUDA inference has passed on the build host. The external-library licensing review for the FFmpeg binary is still pending, so this remains a test candidate, not an unrestricted final public release.
 
 See [Windows release notes](RELEASE_WINDOWS_RU.md), [test audit](WINDOWS-RELEASE-AUDIT.md), [dependency notices](../THIRD_PARTY_NOTICES_WINDOWS.md) and [source-code offer](../THIRD_PARTY_SOURCE_OFFER_WINDOWS.md).

@@ -3,6 +3,7 @@ import pathlib
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("kranval_gpu_runtime", ROOT / "Windows" / "gpu_runtime.py")
@@ -67,6 +68,23 @@ class GpuRuntimeTests(unittest.TestCase):
             self.assertTrue(item["url"].startswith("https://files.pythonhosted.org/"))
             self.assertTrue(item["prefix"].endswith("/bin/"))
         self.assertEqual(set(gpu.REQUIRED_DLLS), {"cublas64_12.dll", "cublaslt64_12.dll", "cudnn_ops_infer64_8.dll", "cudnn_cnn_infer64_8.dll"})
+
+
+    def test_install_requires_explicit_nvidia_eula_acceptance(self):
+        with mock.patch.object(gpu.sys, "argv", ["gpu_runtime.py", "install"]):
+            with mock.patch.object(gpu, "install") as install:
+                self.assertEqual(gpu.main(), 2)
+                install.assert_not_called()
+
+    def test_install_accepts_the_exact_flag_used_by_the_ui(self):
+        with mock.patch.object(
+            gpu.sys,
+            "argv",
+            ["gpu_runtime.py", "install", "--nvidia-eula-accepted"],
+        ):
+            with mock.patch.object(gpu, "install") as install:
+                self.assertEqual(gpu.main(), 0)
+                install.assert_called_once_with()
 
 if __name__ == "__main__":
     unittest.main()
