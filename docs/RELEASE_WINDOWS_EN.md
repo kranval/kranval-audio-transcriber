@@ -1,23 +1,43 @@
-# kranval audio 1.3.0 for Windows — release notes (draft)
+# kranval audio 1.3.0 — Windows test candidate
 
-Windows 1.3.0 is a CPU-first build for Windows 10/11 x64.
+## Included
 
-## Changes
+- Embedded CPython 3.12.16.
+- Faster-Whisper 1.2.1 and CTranslate2 4.4.0.
+- PyAV is removed from the Windows runtime. Media is decoded by a separate FFmpeg 9.1 process to mono 16 kHz float32 PCM.
+- Reduced Qt runtime: QtCore, QtGui, QtWidgets and Windows platform plugin.
+- Whisper model weights are downloaded separately.
+- CUDA/cuDNN are not included in the base Setup. The optional NVIDIA runtime is downloaded only after explicit acceptance of NVIDIA terms.
 
-- Faster-Whisper 1.2.1 + CTranslate2 4.4.0 replaces the larger PyTorch runtime.
-- PyAV reads audio/video without a separate `ffmpeg.exe` or an intermediate WAV conversion.
-- The main Setup excludes model weights, CUDA and cuDNN.
-- NVIDIA runtime is a separate component and is downloaded only when explicitly requested.
-- The application icon is embedded in the EXE, Setup and shortcuts.
-- Desktop shortcut creation is enabled by default.
+## Build-host verification
 
-## Measurements
+| Check | Result |
+|---|---|
+| Unit/regression suite | 27/27 PASS |
+| Python compilation and PowerShell parser | PASS |
+| Ten media formats decoded | PASS |
+| Embedded runtime and Qt MainWindow smoke | PASS |
+| Installed launcher and visible application window | PASS |
+| Real CPU transcription | PASS |
+| Silent installation | PASS |
+| Complete uninstall; model cache and user data preserved | PASS |
+| CTranslate2 detected GTX 1650 | PASS |
+| Actual CUDA transcription | NOT TESTED |
 
-- Setup: 139,464,200 bytes (133.00 MiB).
-- Clean install: about 530 MiB.
-- Whisper Base: about 141 MiB, downloaded separately.
-- Optional CUDA runtime: about 447 MiB, downloaded separately.
+GPU detection does not prove that CUDA inference works. Test an actual transcription after installing/connecting CUDA and cuDNN.
 
-## Current status
+## Package size
 
-These notes are a prepared draft. The public Windows 1.3.0 Setup will be published after the items in the [Windows release audit](WINDOWS-RELEASE-AUDIT.md) have been closed. Until then, this build should not be treated as an official public download.
+- Setup EXE: 142,781,201 bytes (about 136.1 MiB).
+- Fresh installation: about 461 MiB.
+- Embedded Python: 3.12.16.
+- Whisper Base model: downloaded separately.
+
+The installer is unsigned. Windows SmartScreen may show an unknown-publisher warning. Verify the SHA-256 in SHA256SUMS.txt before running Setup.
+
+## Remaining checks
+
+1. Confirm actual CUDA transcription on independent NVIDIA computers.
+2. Complete an individual license review of every external library included in the FFmpeg DLLs.
+
+Until these checks are complete, this build remains a test candidate.
