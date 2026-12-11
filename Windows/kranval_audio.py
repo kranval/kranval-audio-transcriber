@@ -5,6 +5,7 @@ import re
 from functools import lru_cache
 import sys
 import subprocess
+import shutil
 import time
 from pathlib import Path
 
@@ -103,8 +104,8 @@ def format_duration(seconds: int) -> str:
 
 
 ROOT = project_root()
-BACKEND = ROOT / "Backend" / "backend.py"
-MODEL_MANAGER = ROOT / "Backend" / "model_manager.py"
+BACKEND = ROOT / "Windows" / "backend.py"
+MODEL_MANAGER = ROOT / "Windows" / "model_manager.py"
 CUDA_RUNTIME_BIN = ROOT / "runtime" / "cuda12" / "bin"
 CUDA_DRIVER_MINIMUM = (528, 33)
 WORKER_PYTHON = ROOT / "python" / "python.exe"
@@ -515,22 +516,29 @@ class MainWindow(QMainWindow):
     @staticmethod
     @lru_cache(maxsize=1)
     def _nvidia_driver() -> tuple[str, tuple[int, int]] | None:
+        windows = Path(os.environ.get("WINDIR", r"C:\\Windows"))
+        program_files = Path(os.environ.get("ProgramFiles", r"C:\\Program Files"))
         candidates = [
-            "nvidia-smi",
-            r"C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe",
+            shutil.which("nvidia-smi"),
+            str(windows / "System32" / "nvidia-smi.exe"),
+            str(program_files / "NVIDIA Corporation" / "NVSMI" / "nvidia-smi.exe"),
         ]
-        for executable in candidates:
+        for executable in dict.fromkeys(item for item in candidates if item):
             try:
                 result = subprocess.run(
-                    [executable, "--query-gpu=name,driver_version", "--format=csv,noheader"],
+                    [
+                        executable,
+                        "--query-gpu=name,driver_version",
+                        "--format=csv,noheader",
+                    ],
                     capture_output=True,
                     text=True,
-                    timeout=5,
+                    timeout=10,
                     check=True,
                 )
                 first = result.stdout.strip().splitlines()[0]
-                name, version = [part.strip() for part in first.split(",", 1)]
-                pieces = version.split(".")
+                name, version_text = [part.strip() for part in first.split(",", 1)]
+                pieces = version_text.split(".")
                 driver = (int(pieces[0]), int(pieces[1]) if len(pieces) > 1 else 0)
                 return name, driver
             except (OSError, subprocess.SubprocessError, ValueError, IndexError):
@@ -539,26 +547,40 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _system_cuda_runtime() -> Path | None:
-        candidates = [Path(part.strip('"')) for part in os.environ.get("PATH", "").split(os.pathsep) if part]
-        toolkit_root = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "NVIDIA GPU Computing Toolkit" / "CUDA"
+        required = (
+            "cublas64_12.dll",
+            "cublasLt64_12.dll",
+            "cudnn_ops_infer64_8.dll",
+            "cudnn_cnn_infer64_8.dll",
+        )
+        candidates = [
+            Path(part.strip('"'))
+            for part in os.environ.get("PATH", "").split(os.pathsep)
+            if part
+        ]
+        toolkit_root = (
+            Path(os.environ.get("ProgramFiles", r"C:\\Program Files"))
+            / "NVIDIA GPU Computing Toolkit"
+            / "CUDA"
+        )
         if toolkit_root.is_dir():
             for version_dir in toolkit_root.glob("v12.*"):
                 candidates.append(version_dir / "bin")
 
         for folder in candidates:
-            if (
-                folder.is_dir()
-                and (folder / "cublas64_12.dll").is_file()
-                and (folder / "cudnn64_8.dll").is_file()
-            ):
+            if folder.is_dir() and all((folder / name).is_file() for name in required):
                 return folder
         return None
 
     def _cuda_runtime_dir(self) -> Path | None:
-        if (
-            CUDA_RUNTIME_BIN.is_dir()
-            and (CUDA_RUNTIME_BIN / "cublas64_12.dll").is_file()
-            and (CUDA_RUNTIME_BIN / "cudnn64_8.dll").is_file()
+        required = (
+            "cublas64_12.dll",
+            "cublasLt64_12.dll",
+            "cudnn_ops_infer64_8.dll",
+            "cudnn_cnn_infer64_8.dll",
+        )
+        if CUDA_RUNTIME_BIN.is_dir() and all(
+            (CUDA_RUNTIME_BIN / name).is_file() for name in required
         ):
             return CUDA_RUNTIME_BIN
         return self._system_cuda_runtime()
@@ -579,12 +601,37 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(
                 self,
                 APP_NAME,
-                "Для CUDA 12 нужен драйвер NVIDIA 528.33 или новее. "
+                "Для CUDA 12 требуется драйвер NVIDIA 528.33 или новее. "
                 f"Сейчас установлен {driver[0]}.{driver[1]}. Обнови драйвер и повтори установку.",
             )
             return
         if self._cuda_runtime_dir() is not None:
-            QMessageBox.information(self, APP_NAME, "Совместимые CUDA-библиотеки уже доступны.")
+            QMessageBox.information(
+                self,
+                APP_NAME,
+                "Совместимые CUDA/cuDNN DLL уже доступны. При распознавании приложение проверит GPU.",
+            )
+            return
+
+        license_box = QMessageBox(self)
+        license_box.setWindowTitle(APP_NAME)
+        license_box.setIcon(QMessageBox.Icon.Information)
+        license_box.setTextFormat(Qt.TextFormat.RichText)
+        license_box.setText(
+            "Для подключения NVIDIA приложение загрузит официальные библиотеки "
+            "cuBLAS и cuDNN из пакетов NVIDIA на PyPI (около 1,1 ГБ). "
+            "Библиотеки не входят в базовый установщик. Перед загрузкой ознакомься "
+            "с условиями NVIDIA:<br><br>"
+            '<a href="https://docs.nvidia.com/cuda/eula/">CUDA EULA</a><br>'
+            '<a href="https://docs.nvidia.com/deeplearning/cudnn/latest/reference/eula.html">cuDNN EULA</a><br><br>'
+            "Продолжая, ты подтверждаешь согласие с применимыми условиями NVIDIA."
+        )
+        license_box.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        license_box.setStandardButtons(
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        license_box.setDefaultButton(QMessageBox.StandardButton.No)
+        if license_box.exec() != QMessageBox.StandardButton.Yes:
             return
 
         script = ROOT / "Windows" / "gpu_runtime.py"
@@ -593,8 +640,11 @@ class MainWindow(QMainWindow):
             return
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
-        self.status_label.setText("Загружаю NVIDIA-компонент…")
-        self._start_process("gpu_install", [str(script), "install"])
+        self.status_label.setText("Загружаю официальные NVIDIA-компоненты…")
+        self._start_process(
+            "gpu_install",
+            [str(script), "install", "--nvidia-eula-accepted"],
+        )
 
     def _select_inference_device(self, environment: QProcessEnvironment) -> None:
         detected = self._nvidia_driver()
@@ -646,6 +696,9 @@ class MainWindow(QMainWindow):
         environment.insert("PATH", str(ROOT) + os.pathsep + environment.value("PATH"))
 
         if kind == "backend":
+            ffmpeg_exe = ROOT / "runtime" / "ffmpeg" / "bin" / "ffmpeg.exe"
+            if ffmpeg_exe.is_file():
+                environment.insert("KRANVAL_FFMPEG_EXE", str(ffmpeg_exe))
             self.accelerator_label.setText("Ускорение: проверяю GPU…")
             self._select_inference_device(environment)
 
@@ -826,13 +879,15 @@ class MainWindow(QMainWindow):
             if was_cancelled:
                 self.status_label.setText("Установка NVIDIA-компонента отменена")
             elif exit_code == 0:
-                self.status_label.setText("NVIDIA-компонент установлен")
+                self.status_label.setText("NVIDIA CUDA/cuDNN установлены и проверены")
                 self.progress_bar.setRange(0, 100)
                 self.progress_bar.setValue(100)
-                self.accelerator_label.setText("NVIDIA CUDA 12 готова")
+                self.accelerator_label.setText("NVIDIA CUDA 12 · готова к проверке инференсом")
             else:
                 self.status_label.setText("Не удалось установить NVIDIA-компонент")
-                self.progress_detail.setText("Проверь подключение к интернету и повтори попытку")
+                self.progress_detail.setText(
+                    "Проверь сообщение об ошибке. Незавершённую загрузку можно продолжить повторно."
+                )
 
         elif kind == "download":
             if was_cancelled:
