@@ -1,0 +1,20 @@
+# Windows 1.3.0 candidate — checksums for source and QA files
+
+The hashes below were computed from the local candidate artifacts. These source and QA assets are prepared, but the release binaries are not yet attached to GitHub Releases.
+
+```text
+66b1af930c26d6a43f6ca12124acdf41cb01217e83508d9dd7b45fb45028bd97  kranval-audio-1.3.0-qt-source.zip
+5db4ac32578fd624e3fa5e47caf8316be93924f3d214dd583e4e45e67c7e7d43  kranval-audio-1.3.0-ffmpeg-source.zip
+b11c7fd6807cc2d8fa612d3971b784efa9536e878667e1a8fa80e4ed8537468d  SBOM_CYCLONEDX_1.5.json
+b6c90f488d794dc434cb62cb97a66f07a8cd303b02dfdca9c6af98cc4d3b984f  THIRD_PARTY_NOTICES_WINDOWS.md
+a20ac7e0fccef5e7659b424cd38334f3b7cff31fe67d74109c04db0bd38e7440  THIRD_PARTY_SOURCE_OFFER_WINDOWS.md
+2230640a49e59413317e2cff2e94e3ac90f07c7b88ea72a431b8b378ac9c6ccd  DEPENDENCY_LICENSES.md
+e57b35c8c3270d2737e8a20bde3b91f52b2db29b609bd92291c430d9f6041cc5  WINDOWS-RELEASE-AUDIT.md
+e6871e418ee608e4834bc7c4d91219c1836b8b1f975fb129899b94556d721846  RELEASE_WINDOWS_RU.md
+de9832a14bd6330c03047b54100d9221d40bc529330d3856161aab2904d3ca65  RELEASE_WINDOWS_EN.md
+bdfbc6fce5a204faa94c9bf54a06ef3055143c0e047f4a3064f4e02bdd2d1ef2  INSTALL_WINDOWS_RU.md
+63366588ebd6a1eb51ea6d7e47740a59973edede965ed602cea7c2514a690d42  INSTALL_WINDOWS_EN.md
+f1f59a251ec519193fd83d82cd3eff78d8777437936a0ee88b5918b214413f22  TESTING_README_RU.md
+```
+
+The Windows Setup checksum is recorded in WINDOWS-RELEASE-AUDIT.md. Do not use the incomplete Windows 1.2.0 preview.
