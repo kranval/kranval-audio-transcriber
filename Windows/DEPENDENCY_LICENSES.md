@@ -1,39 +1,55 @@
-# Windows dependency license inventory
+# Windows runtime dependency and license manifest
 
-This inventory applies to the Windows 1.3.0 test candidate. Package metadata is not a substitute for checking every native DLL. Unknown or ambiguous licenses are deliberately identified rather than guessed.
+Generated from the embedded CPython 3.12.16 runtime used by the Windows build.
+Package names, versions, license expressions and license-file declarations are read from each wheel's installed dist-info metadata.
+This manifest is package-metadata evidence, not a legal opinion and not a substitute for checking licenses of bundled native DLLs.
 
-## Python runtime
+| Package | Version | License metadata | License files declared by wheel |
+|---|---:|---|---|
+| anyio | 4.16.0 | MIT | LICENSE |
+| click | 8.5.1 | BSD-3-Clause | LICENSE.txt |
+| colorama | 0.4.6 | BSD License | LICENSE.txt |
+| ctranslate2 | 4.4.0 | MIT | Not declared |
+| faster-whisper | 1.2.1 | MIT | LICENSE |
+| filelock | 4.5.0 | MIT | LICENSE |
+| flatbuffers | 25.12.19 | Apache 2.0 | Not declared |
+| fsspec | 2026.9.0 | BSD-3-Clause | LICENSE |
+| h11 | 0.16.0 | MIT | LICENSE.txt |
+| hf-xet | 1.8.2 | Apache-2.0 | LICENSE |
+| httpcore2 | 2.18.1 | BSD-3-Clause | LICENSE.md |
+| httpx2 | 2.18.1 | BSD-3-Clause | LICENSE.md |
+| huggingface_hub | 2.6.0 | Apache-2.0 | LICENSE |
+| idna | 3.22 | BSD-3-Clause | LICENSE.md |
+| numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | LICENSE.txt, numpy/_core/include/numpy/libdivide/LICENSE.txt, numpy/_core/src/common/pythoncapi-compat/COPYING, numpy/_core/src/highway/LICENSE, numpy/_core/src/multiarray/dragon4_LICENSE.txt, numpy/_core/src/npysort/x86-simd-sort/LICENSE.md, numpy/_core/src/umath/svml/LICENSE, numpy/fft/pocketfft/LICENSE.md, numpy/linalg/lapack_lite/LICENSE.txt, numpy/ma/LICENSE, numpy/random/LICENSE.md, numpy/random/src/distributions/LICENSE.md, numpy/random/src/mt19937/LICENSE.md, numpy/random/src/pcg64/LICENSE.md, numpy/random/src/philox/LICENSE.md, numpy/random/src/sfc64/LICENSE.md, numpy/random/src/splitmix64/LICENSE.md |
+| onnxruntime | 1.32.0 | MIT License | Not declared |
+| packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | LICENSE, LICENSE.APACHE, LICENSE.BSD |
+| protobuf | 7.37.0 | BSD-3-Clause | Not declared |
+| PySide6_Essentials | 6.12.1 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | LicenseRef-Qt-Commercial.txt |
+| PyYAML | 6.0.4 | MIT | LICENSE |
+| setuptools | 84.2.1 | MIT | LICENSE |
+| shiboken6 | 6.12.1 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only | LicenseRef-Qt-Commercial.txt |
+| tokenizers | 0.23.3 | Apache Software License | Not declared |
+| tqdm | 4.70.1 | MPL-2.0 AND MIT | LICENCE |
+| truststore | 0.10.5 | MIT | LICENSE |
+| typing_extensions | 4.16.0 | PSF-2.0 | LICENSE |
 
-- CPython 3.12.16 — Python Software Foundation License; the embedded runtime's license file is supplied in the runtime package.
-- Faster-Whisper 1.2.1 — MIT.
-- CTranslate2 4.4.0 — MIT.
-- NumPy and the remaining Python packages are listed in the attached CycloneDX SBOM. When package metadata does not provide a usable license expression, the SBOM marks it as NOASSERTION.
+## Manual review notes
 
-PyAV is not included in the Windows runtime.
+- PySide6_Essentials 6.12.1 and shiboken6 6.12.1 declare LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only. This candidate uses dynamically loaded Qt DLLs, includes the LGPL-3.0-only text, and supplies matching QtBase/PySide6/Shiboken6 source archives in the separate Qt source bundle. Review the source offer and exact installed DLL inventory when assessing redistribution obligations.
+- ctranslate2 4.4.0 is MIT. Its only Windows compatibility patch replaces its deprecated pkg_resources package-path lookup with the equivalent importlib.resources.files lookup from the Python standard library. The helper is Windows/patches/ctranslate2_windows_compat.py.
+- NVIDIA CUDA/cuDNN DLLs are not embedded in the base Setup. They are downloaded from the NVIDIA-published PyPI packages after the user accepts the applicable CUDA and cuDNN terms. The installed runtime records the source wheel, SHA-256, license and metadata under runtime/ThirdPartyNotices/.
+- Security review: the pinned runtime and build lock files passed pip-audit with no known vulnerabilities on 2026-12-11. This does not resolve native-library licensing or prove absence of all vulnerabilities.
 
 ## Native media runtime
 
-- FFmpeg n9.1 shared build from FFmpeg-Builds, autobuild-2026-12-08-12-40. FFmpeg reports LGPL version 3 or later; the matching license text is shipped with the application.
-- FFmpeg is executed as a separate process and produces mono 16 kHz float32 PCM.
-- The build configuration disables libx264 and libx265 and does not enable FFmpeg GPL/nonfree build options.
-- The exact FFmpeg source commit, build recipe archive, configure output and upstream source references are supplied in the FFmpeg source bundle.
-- Important: the FFmpeg build includes external libraries with separate licenses. Their exact DLL inventory and licenses/notices still need individual verification before unrestricted public redistribution. Do not infer the license of every native library from FFmpeg's own LGPL notice.
+- FFmpeg n9.1 shared build (autobuild-2026-12-08-12-40) is distributed under LGPL-3.0-or-later. Its configuration includes --enable-version3, --disable-libx264 and --disable-libx265; it does not include --enable-gpl or --enable-nonfree.
+- The matching LICENSE.txt is shipped in runtime/ffmpeg/LICENSE.txt. Exact FFmpeg source, build recipe archive, configure output and source-revision manifest are supplied in the FFmpeg source bundle.
+- Archive SHA-256: 72de42f51f1010389e26b61e3691c322a8c04350065fabe1e8a26496e114c95d
+- FFmpeg is invoked as a separate process and emits 16 kHz mono float32 PCM. The application passes the resulting NumPy waveform to Faster-Whisper; PyAV is not included in the Windows runtime. The FFmpeg DLLs import only Windows system libraries and the FFmpeg DLL family; external libraries are statically incorporated. The exact build uses `--enable-version3` and does not enable GPL or nonfree options. See `docs/FFMPEG-LICENSE-AUDIT.md` for the special license categories and remaining per-component notice work.
 
-## Qt for Python
+## Source-code bundles
 
-- QtBase 6.12.1, PySide6 Essentials 6.12.1 and Shiboken6 6.12.1 are dynamically loaded components.
-- PySide6 Essentials and Shiboken6 metadata declare LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only.
-- The application contains the LGPL-3.0-only text and supplies matching QtBase/PySide6/Shiboken source archives in the separate Qt source bundle.
-- See THIRD_PARTY_SOURCE_OFFER_WINDOWS.md.
-
-## NVIDIA
-
-CUDA/cuDNN runtime components are not part of the base installer. They are downloaded from NVIDIA-published packages only after explicit user acceptance of the applicable NVIDIA terms. The downloaded package hashes and license materials are retained with the runtime.
-
-## Whisper model weights
-
-Model weights are not part of the installer. They are fetched from pinned repositories. Model-card and weights terms are separate from the Python package licenses and should be reviewed for the model selected by the user.
-
-## Project license
-
-The kranval audio source code is MIT-licensed. Third-party components retain their own licenses.
+- Windows source-code offer: THIRD_PARTY_SOURCE_OFFER_WINDOWS.md.
+- QtBase/PySide6/Shiboken6 corresponding source: kranval-audio-1.3.0-qt-source.zip.
+- FFmpeg exact source and build provenance: kranval-audio-1.3.0-ffmpeg-source.zip.
+- Source archives are separate release assets. Their exact SHA-256 values are recorded in the source-code offer and release SHA256SUMS.txt.
