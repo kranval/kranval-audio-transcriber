@@ -1,68 +1,57 @@
-# Аудит Windows-релиза 1.3.0
+# Windows 1.3.0 release candidate — verification record
 
-Этот документ фиксирует, что проверено перед публикацией kranval audio для Windows, а что ещё нужно закрыть. Он не является юридическим заключением.
+Build date: 2026-12-11
+Target: Windows 10/11 x64
+Status: **test candidate; not an unrestricted final public release.**
 
-## Сборка и функциональность
+## Release artifacts
 
-| Проверка | Результат |
+| Artifact | Size | SHA-256 |
+|---|---:|---|
+| kranval-audio-1.3.0-windows-x64-setup.exe | 142,781,201 bytes | 2eff94e23e177d8b8ad49bdb77abc8a71b40775158b3834b31ff083fed006d6f |
+| kranval-audio-1.3.0-qt-source.zip | 69,778,635 bytes | 66b1af930c26d6a43f6ca12124acdf41cb01217e83508d9dd7b45fb45028bd97 |
+| kranval-audio-1.3.0-ffmpeg-source.zip | 18,344,427 bytes | 5db4ac32578fd624e3fa5e47caf8316be93924f3d214dd583e4e45e67c7e7d43 |
+
+The Setup is unsigned. Windows SmartScreen may show an unknown-publisher warning. Verify the hash before running it.
+
+## Verified on the build host
+
+| Check | Result |
 |---|---|
-| Один Setup EXE, без BIN-томов | Пройдено |
-| Размер Setup | 139 464 200 байт (133,00 МиБ) |
-| SHA-256 | `07454103A75EB8975E658623394375A919CFE5E3CC2B90F964F233D7011B7E09` |
-| Значок EXE и Setup | Проверено: встроен Windows icon group |
-| Значки ярлыков | В Inno Setup прописан ICO из ресурсов приложения |
-| Ярлык рабочего стола | Создание включено по умолчанию |
-| Smoke test CPython 3.12.10 / CTranslate2 4.4.0 / Faster-Whisper 1.2.1 / PyAV 18.1.1 / PySide6 6.12.1 | Пройдено |
-| Создание окна Qt | Пройдено |
-| Загрузка Whisper Base | Пройдено |
-| Русское CPU-распознавание на тестовой записи | Пройдено |
-| NVIDIA CUDA install и GPU inference | Не подтверждено на исходной машине сборки: драйвер 457.49 ниже минимального 528.33 |
+| Python compilation: backend and patch scripts | PASS |
+| PowerShell parser: Windows/build.ps1 | PASS |
+| Unit/regression suite | PASS — 27/27 |
+| Faster-Whisper no-PyAV patch | PASS — import and metadata smoke test |
+| PyAV absence in embedded runtime | PASS — no av package or dist-info |
+| FFmpeg profile | PASS — LGPL v3 build; GPL/nonfree options absent; x264/x265 disabled |
+| FFmpeg archive SHA-256 | PASS — pinned archive verified by build script |
+| Real media decoding | PASS — WAV, MP3, M4A/AAC, FLAC, OGG/Opus, WebM/Opus, MP4, AVI, WMA and MOV |
+| Minimal Qt runtime / MainWindow smoke | PASS — window created; 5 model choices and 3 language choices |
+| Embedded runtime smoke | PASS — CPython 3.12.16, Faster-Whisper 1.2.1, CTranslate2 4.4.0 |
+| Installed launcher | PASS — opened visible kranval audio window |
+| Real CPU inference | PASS — Windows SAPI test speech processed through bundled FFmpeg and Whisper Base |
+| Silent install | PASS — Inno Setup completed in isolated temporary directory |
+| Uninstall | PASS — all app files and __pycache__ removed; model cache and user download folder preserved |
+| CUDA device visibility | PASS — CTranslate2 detected one NVIDIA GPU (GTX 1650, driver 621.47) |
+| CUDA inference | NOT TESTED — optional NVIDIA CUDA/cuDNN runtime was not installed |
 
-Сборка работает на тестовых компьютерах. Пользователь также проверил программу на дополнительной машине.
+CUDA device detection alone does not demonstrate CUDA inference.
 
-## Бинарные зависимости PyAV / FFmpeg
+## Distribution and licensing notes
 
-В Windows используется `av==18.1.1`. По документации PyAV, PyPI wheels для Windows содержат встроенные библиотеки FFmpeg. Сам пакет PyAV объявляет BSD-3-Clause, однако это лицензия Python binding source, а не полный перечень лицензий вложенных FFmpeg DLL.
+- PyAV was removed from the Windows dependency set. The application invokes FFmpeg as a separate process and supplies its 16 kHz float32 waveform to Faster-Whisper.
+- Qt 6.12.1, PySide6 Essentials 6.12.1 and Shiboken6 6.12.1 are shipped as dynamically loaded components. Qt LGPL text and matching QtBase/PySide/Shiboken source archives are prepared separately.
+- FFmpeg source commit and builder provenance are recorded in the corresponding-source bundle.
+- **Remaining review:** external libraries included in the FFmpeg build must be checked against the exact shipped DLL inventory. The FFmpeg top-level LGPL designation does not settle every external library's license.
+- Whisper model weights are not bundled; model-card and weight license terms remain separate.
+- CUDA/cuDNN are not bundled in the base Setup and are downloaded only after explicit NVIDIA terms acceptance.
 
-Фактически использованный wheel:
+## What testers should check
 
-- Файл: `av-18.1.1-cp311-abi3-win_amd64.whl`
-- Размер на PyPI: около 29,0 MB
-- SHA-256: `2f93f859e0705abe2958889ef08699db44a3ff11964e1bbe2a6beb95a680e248`
-- Версия Python ABI: abi3, загружается в CPython 3.12 x64.
+1. Install on a clean Windows 10/11 x64 computer with no Python installed.
+2. Test CPU transcription with WAV, MP3, M4A, FLAC, OGG and common video containers.
+3. Try several Whisper models and confirm that downloads are cached.
+4. On NVIDIA systems, verify optional CUDA/cuDNN setup and actual CUDA transcription.
+5. Uninstall and verify that the application directory is removed while the model cache and user data remain.
 
-В установленной сборке в `av.libs` присутствуют DLL FFmpeg и библиотеки сторонних кодеков, включая x264/x265. Поэтому лицензирование нельзя описывать одной строкой BSD-3-Clause.
-
-PyAV maintainer уточняет, что у бинарных wheels есть два заявляемых пути: `LGPL-2.1-or-later + commercial exceptions` либо `GPL-2.0-or-later`; также он отделяет тестовый build-deps с GPL-флагами от настроек сборки публикуемых wheel. Это не снимает вопрос о конкретных DLL и условиях downstream-распространения. В том же обсуждении PyAV #2270 запросили source/build materials и точные условия commercial exceptions для Windows wheel. В ответ maintainer дал ссылку на vendor tree `pyav-ffmpeg 8.1.2-1`, а для x265 указал, что коммерческие исключения обсуждаются индивидуально. Вопрос о точных условиях для конкретного бинарного набора в обсуждении остался без публичного комплекта документов.
-
-Страница PyPI для точного файла `av-18.1.1-cp311-abi3-win_amd64.whl` показывает размер около 29,0 MB и отметку **Without provenance**. Это само по себе не доказывает нарушение лицензии, но означает, что страницу пакета нельзя использовать как подтверждение воспроизводимого build provenance. Для redistributable Setup нужно отдельно сохранить использованный wheel, verify его hash, привязать его к vendor build tree/source archives и собрать notices/terms для всех вложенных DLL.
-
-До публичной раздачи Windows Setup требуется выбрать и документировать допустимый путь:
-
-1. Получить и проверить точные исходники, build manifest, patches, notices и условия для всех включённых DLL; либо
-2. Пересобрать PyAV/FFmpeg с подтверждённым набором LGPL-компонентов, исключив GPL/условно лицензируемые кодеки, а затем повторить полный функциональный тест; либо
-3. Выбрать GPL-совместимый путь распространения и подготовить соответствующий комплект исходного кода и лицензионных уведомлений.
-
-Не следует заявлять, что текущий Setup целиком распространяется только по MIT/BSD, пока этот пункт не закрыт.
-
-Источники:
-- PyAV installation docs: https://pyav.basswood-io.com/docs/stable/overview/installation.html
-- PyAV 18.1.1 wheel metadata, filename, size, provenance status and checksum: https://pypi.org/project/av/18.1.1/
-- PyAV licensing discussion #2270: https://github.com/PyAV-Org/PyAV/issues/2270
-
-## Опциональный NVIDIA runtime
-
-Основной Setup не содержит CUDA. По нажатию «Подключить NVIDIA» приложение может запросить архив CUDA 12/cuDNN 8 из стороннего GitHub release.
-
-Перед публичным включением загрузчика нужно:
-- зафиксировать immutable asset URL и SHA-256;
-- проверить соответствие фактического архива заявленному составу DLL;
-- собрать и включить license/notice файлы для каждой распространяемой DLL;
-- проверить условия перераспространения CUDA/cuDNN и зависимостей;
-- протестировать чистую установку и реальный inference на поддерживаемом драйвере NVIDIA 528.33+.
-
-Тест на машине с драйвером 457.49 не подтверждает GPU-режим.
-
-## Публикация
-
-Пока перечисленные лицензионные и provenance-пункты не закрыты, Windows 1.3.0 следует считать проверенной preview-сборкой, но не полноценным публичным релизом. Не прикрепляй текущий Setup к публичному GitHub Release до закрытия аудита.
+This record documents tests performed on the build host. It does not replace independent testing.
