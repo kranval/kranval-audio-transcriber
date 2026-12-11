@@ -1,84 +1,94 @@
 # kranval audio
 
 <p align="center">
-  <img src="Resources/kranval-icon.png" alt="Иконка kranval audio" width="160">
+  <img src="Resources/kranval-icon.png" alt="kranval audio icon" width="160">
 </p>
 
-**kranval audio** — программа для локальной расшифровки аудио- и видеофайлов. Распознавание выполняется на компьютере пользователя: исходные записи не отправляются на сервер транскрибации.
+**kranval audio** is a desktop application for transcribing audio and video files locally. Recognition runs on your computer; recordings are not uploaded to a transcription service.
 
-| Платформа | Актуальная сборка |
-|---|---|
-| macOS | 1.1.0 · Apple Silicon (M1 и новее) · macOS 14+ |
-| Windows | 1.3.0 · Windows 10/11 x64 · выпуск установщика готовится |
-
-**Основной язык документации — русский.** [English documentation](README_EN.md).
-
-## Что умеет программа
-
-- Распознаёт русскую и английскую речь; поддерживает автоматическое определение языка.
-- Принимает аудио- и видеофайлы, включая MP3, WAV, M4A, MP4, MOV, FLAC, OGG, OPUS, MKV и WEBM.
-- Позволяет выбрать модель Whisper, скачать её из интерфейса и видеть состояние загрузки.
-- Даёт отредактировать результат, скопировать текст или сохранить UTF-8 TXT рядом с исходной записью.
-- Работает локально после загрузки модели. Телеметрия и рекламные SDK не используются.
-
-### Движки и платформы
-
-| Платформа | Распознавание | Ускорение |
+| Platform | Supported system | Current build |
 |---|---|---|
-| macOS, Apple Silicon | Whisper; Qwen3-ASR 0.6B/1.7B | MLX / Metal |
-| Windows x64 | Faster-Whisper + CTranslate2 | CPU; дополнительно NVIDIA CUDA 12 / cuDNN 8 |
+| macOS | macOS 14+, Apple Silicon (M1 or newer) | 1.1.0 |
+| Windows | Windows 10/11, x64 | 1.3.0 test candidate |
 
-Windows-версия не включает Qwen3-ASR/MLX. macOS-версия не использует Windows CUDA runtime.
+[Русская версия](README_RU.md)
 
-## Скачать
+## Features
 
-Все официальные опубликованные файлы размещаются на странице [GitHub Releases](https://github.com/kranval/kranval-audio-transcriber/releases).
+- Transcribe Russian and English speech, with automatic language detection.
+- Open common audio and video formats: WAV, MP3, M4A, FLAC, OGG/Opus, MP4, MOV, AVI, MKV and WebM.
+- Choose a Whisper model and download it directly in the app.
+- Follow model download progress and reuse the local model cache.
+- Edit the transcript, copy it, or save it as UTF-8 TXT next to the source file.
+- Process recordings locally after downloading a model. No telemetry or advertising SDKs.
 
-### macOS — версия 1.1.0
+## Platforms and recognition engines
 
-[Открыть выпуск macOS 1.1.0](https://github.com/kranval/kranval-audio-transcriber/releases/tag/unsigned-v1.1.0).
+| Platform | Engine | Acceleration |
+|---|---|---|
+| macOS, Apple Silicon | Whisper; Qwen3-ASR | MLX / Metal |
+| Windows x64 | Faster-Whisper + CTranslate2 | CPU; optional NVIDIA CUDA 12 / cuDNN 8 |
 
-1. Скачай DMG.
-2. Открой образ и перетащи **kranval audio.app** в папку «Программы».
-3. При первом запуске разреши запуск в Gatekeeper по [инструкции](docs/INSTALL.md).
-4. Выбери модель в приложении и нажми «Загрузить модель».
+The Windows installer does not include Qwen3-ASR or MLX. The macOS version does not use the Windows CUDA runtime.
 
-В приложение уже встроены CPython, Whisper, PyTorch, MLX, Qwen3-ASR и FFmpeg 8.1.4. Homebrew, системный Python и отдельный медиаконвертер не нужны. Веса моделей скачиваются отдельно.
+## Download
 
-### Windows — версия 1.3.0
+Official downloads are published on [GitHub Releases](https://github.com/kranval/kranval-audio-transcriber/releases).
 
-Сборка 1.3.0 собрана и проверена на тестовых компьютерах. Основной Setup — один EXE размером **139 464 200 байт (133,00 МиБ)**; чистая установка занимает около **530 МиБ**. Модель Base (около **141 МиБ**) скачивается отдельно.
+### Windows 1.3.0 — test candidate
 
-Публикация установщика пока отложена до завершения проверки лицензий встроенных бинарных компонентов и источника дополнительного CUDA runtime. Поэтому я не размещаю здесь непроверенную ссылку на скачивание. Старый выпуск [Windows 1.2.0](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) помечен как неполный — его устанавливать нельзя.
+The Windows 1.3.0 candidate is built and has passed installation, launch, CPU transcription and uninstall checks on the build computer. It is intended for additional testing on independent Windows 10/11 x64 computers.
 
-Технический статус и незакрытые пункты перед выпуском подробно описаны в [аудите Windows 1.3.0](docs/WINDOWS-RELEASE-AUDIT.md). Пользовательская [инструкция по установке Windows](docs/INSTALL_WINDOWS.md) уже подготовлена; ссылка на установщик появится после официальной публикации.
+**The installer is not attached to a public release yet.** The binary is being held while the licenses of external libraries bundled in FFmpeg are checked. Actual NVIDIA CUDA transcription also needs confirmation on test computers.
 
-## Как работает Windows-версия
+The previous [Windows 1.2.0 preview](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) is incomplete. Do not download or install it.
 
-Основной пакет включает интерфейс PySide6, встроенный CPython 3.12 и CPU-движок Faster-Whisper/CTranslate2. CUDA и веса моделей в Setup не входят. Для обычной работы достаточно CPU.
+For the current test record and installation guidance, see:
+- [Windows installation guide](docs/INSTALL_WINDOWS_EN.md)
+- [Windows 1.3.0 release audit](docs/WINDOWS-RELEASE-AUDIT.md)
 
-При наличии NVIDIA GPU можно отдельно запросить ускорение кнопкой «Подключить NVIDIA». Приложение проверяет драйвер; для CTranslate2 4.4.x нужен драйвер NVIDIA 528.33 или новее. Если подходящих CUDA 12/cuDNN 8 библиотек нет, приложение предлагает дополнительную загрузку примерно **447 МиБ**. Этот компонент не устанавливается без явного действия пользователя. При недоступности GPU распознавание остаётся на CPU.
+### macOS 1.1.0
 
-## Конфиденциальность
+Download the DMG from the [macOS 1.1.0 release](https://github.com/kranval/kranval-audio-transcriber/releases/tag/unsigned-v1.1.0), move **kranval audio.app** to Applications and follow the [installation and Gatekeeper guide](docs/INSTALL_EN.md).
 
-Исходные записи и готовые расшифровки не отправляются на сервер распознавания. Интернет нужен для загрузки выбранной модели и, по желанию пользователя, дополнительного runtime NVIDIA. Подробности — в [политике конфиденциальности](PRIVACY.md).
+The app bundle includes its Python runtime and recognition dependencies. Model weights are downloaded separately from within the app.
 
-## Сборка из исходников
+## Windows recognition and NVIDIA acceleration
 
-Подробные команды для разработчиков находятся в [Windows/README.md](Windows/README.md) и [CONTRIBUTING.md](CONTRIBUTING.md). macOS собирается скриптами в папке `Scripts/`; Windows — скриптом `Windows/build.ps1`.
+The base Windows installer contains the interface, embedded CPython, Faster-Whisper and CTranslate2. It works on CPU and does not require an NVIDIA GPU.
 
-## Лицензия
+NVIDIA acceleration is optional. The app checks for compatible driver and runtime components. When needed, it offers to download the pinned CUDA/cuDNN runtime after showing the applicable NVIDIA terms and asking for the user's consent. GPU device detection alone does not guarantee that CUDA inference is available; confirm with a real transcription.
 
-Исходный код проекта распространяется по MIT. Сторонние библиотеки, бинарные runtime-компоненты и веса моделей сохраняют собственные условия лицензирования. Список компонентов и важные ограничения указаны в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+If CUDA initialization or inference fails, the backend can fall back to CPU.
 
-## Структура репозитория
+## Installation and privacy
+
+No separate Python, package manager or media converter is required on a target computer. The selected speech model is downloaded on first use and stored in the user's model cache.
+
+Recordings and transcripts remain on the computer. Internet access is used to download the selected model and, when explicitly requested, the optional NVIDIA runtime.
+
+See [PRIVACY.md](PRIVACY.md).
+
+## Build from source
+
+See [Windows/README.md](Windows/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md). macOS build and packaging scripts are in Scripts; Windows is built with Windows/build.ps1.
+
+## License
+
+The project's source code is MIT-licensed. Third-party libraries, binary runtime components and model weights retain their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Project structure
 
 ```text
-Sources/          SwiftUI-приложение для macOS
-Backend/          Общий Python-код распознавания и управления моделями
-Scripts/          Сборка и упаковка macOS
-Windows/          Интерфейс, runtime и сборка Windows
-Resources/        Иконка и метаданные
-docs/             Инструкции, архитектура и release notes
-.github/          CI, автоматизация и шаблоны GitHub
+Sources/          SwiftUI app and media preparation (macOS)
+Backend/          Python transcription and model management
+Scripts/          macOS build and packaging
+Windows/          Windows UI, runtime and installer
+Resources/        App metadata and icons
+docs/             Guides, architecture and release notes
+.github/          CI, automation and issue templates
 ```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Do not commit recordings, transcripts, model weights, caches, personal data or credentials.
