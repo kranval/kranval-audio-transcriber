@@ -35,6 +35,8 @@ PE import-table inspection of `ffmpeg.exe` and all seven DLLs found imports from
 
 The FFmpeg source bundle contains the exact FFmpeg source snapshot, the matching FFmpeg-Builds builder-script archive, the configure output, `ffmpeg-source-references.json` (133 source-reference entries, 126 unique package names), and `FFMPEG_SOURCE_MANIFEST.md`. The builder scripts contain exact selectors where the JSON revision is a tag or other selector. For example, `scripts.d/50-libmp3lame.sh` pins LAME to SVN revision `7153`. Some references are for inactive build dependencies; the active configure options in `ffmpeg-buildconf.txt` determine what is linked.
 
+Inspection of the builder archive found only its own top-level `LICENSE` file; it does not bundle license texts for the external dependencies. The CycloneDX SBOM lists 32 application/runtime components but does not expand the statically linked FFmpeg dependency tree, and several SBOM entries have no SPDX expression. The SBOM is therefore not a complete third-party license inventory.
+
 ## Remaining notice work and release decision
 
 Configure-level review found no GPL or nonfree build options and confirmed that the special LGPL-3 / Apache-2.0 cases use `--enable-version3`. Source provenance is available.
