@@ -37,13 +37,15 @@ Official downloads are published on [GitHub Releases](https://github.com/kranval
 
 The Windows 1.3.0 candidate is built and has passed installation, launch, CPU transcription and uninstall checks on the build computer. It is intended for additional testing on independent Windows 10/11 x64 computers.
 
-**The installer is not attached to a public release yet.** The binary is being held while the licenses of external libraries bundled in FFmpeg are checked. Actual NVIDIA CUDA transcription also needs confirmation on test computers.
+**The installer is not attached to a public release yet.** The binary is being held while the licenses of external libraries bundled in FFmpeg are checked. Actual NVIDIA CUDA transcription has passed on the build host with a GTX 1650; independent tests on other NVIDIA GPUs are still required.
 
 The previous [Windows 1.2.0 preview](https://github.com/kranval/kranval-audio-transcriber/releases/tag/windows-v1.2.0-preview) is incomplete. Do not download or install it.
 
 For the current test record, required files and installation instructions, see:
 - [Windows installation guide](docs/INSTALL_WINDOWS_EN.md)
 - [Windows 1.3.0 release audit](docs/WINDOWS-RELEASE-AUDIT.md)
+- [FFmpeg license audit](docs/FFMPEG-LICENSE-AUDIT.md)
+- [Candidate artifact checksums](docs/SHA256SUMS_WINDOWS_CANDIDATE.md)
 - [Windows third-party notices](THIRD_PARTY_NOTICES_WINDOWS.md)
 
 ### macOS 1.1.0
