@@ -32,7 +32,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/kranval-audit"
           "$RUNNER_TEMP/kranval-audit/bin/python" -m pip install pip-audit
-          "$RUNNER_TEMP/kranval-audit/bin/pip-audit" -r requirements.lock.txt --progress-spinner off
+          "$RUNNER_TEMP/kranval-audit/bin/pip-audit" -r requirements.lock.txt --no-deps --disable-pip --progress-spinner off
 
       - name: Validate shell scripts
         run: |
