@@ -1,7 +1,7 @@
 # Compact Windows runtime. CUDA/cuDNN libraries are installed separately on demand.
+# Faster-Whisper path decoding is patched to be optional; FFmpeg supplies NumPy waveforms. The lock intentionally omits PyAV.
 setuptools==78.1.0
 numpy==2.5.5
-av==18.1.1
 ctranslate2==4.4.0
 faster-whisper==1.2.1
 PySide6-Essentials==6.12.1

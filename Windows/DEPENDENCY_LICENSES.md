@@ -42,11 +42,12 @@ This manifest is package-metadata evidence, not a legal opinion and not a substi
 
 ## Native media runtime
 
-- FFmpeg n9.1 shared build (autobuild-2026-12-08-12-40) is distributed under LGPL-3.0-or-later. Its configuration includes --enable-version3, --disable-libx264 and --disable-libx265; it does not include --enable-gpl or --enable-nonfree.
-- The matching LICENSE.txt is shipped in runtime/ffmpeg/LICENSE.txt. Exact FFmpeg source, build recipe archive, configure output and source-revision manifest are supplied in the FFmpeg source bundle.
-- Archive SHA-256: 72de42f51f1010389e26b61e3691c322a8c04350065fabe1e8a26496e114c95d
-- FFmpeg is invoked as a separate process and emits 16 kHz mono float32 PCM. The application passes the resulting NumPy waveform to Faster-Whisper; PyAV is not included in the Windows runtime. The FFmpeg DLLs import only Windows system libraries and the FFmpeg DLL family; external libraries are statically incorporated. The exact build uses `--enable-version3` and does not enable GPL or nonfree options. See `docs/FFMPEG-LICENSE-AUDIT.md` for the special license categories and remaining per-component notice work.
-
+- FFmpeg n9.1 shared build (`autobuild-2026-12-08-12-40`) reports GNU LGPL-3-or-later. Configure includes `--enable-version3`, does not include `--enable-gpl` or `--enable-nonfree`, and disables x264/x265.
+- The exact FFmpeg archive SHA-256 is `72de42f51f1010389e26b61e3691c322a8c04350065fabe1e8a26496e114c95d`.
+- FFmpeg is invoked as a separate process and emits 16 kHz mono float32 PCM. The application passes the resulting NumPy waveform to Faster-Whisper. PyAV is intentionally excluded from the Windows runtime; the wheel's optional path decoder is patched to remain optional.
+- The full source-reference license and patent-notice package is in `Windows/ffmpeg-third-party-licenses/`. `Windows/build.ps1` copies it recursively into the installed application at `ThirdPartyLicenses/FFmpeg/`, alongside FFmpeg's own `LICENSE.txt` and the Qt LGPL text.
+- The package contains 88 source-reference rows mapped to the enabled configure options, upstream copyright texts/notices where identified, separate patent documents, configure output and a machine-readable component matrix. It distinguishes build-time headers/helpers from candidate statically linked libraries and is not a byte-level SBOM.
+- Copyright notices have been collected, but codec patent rights are not fully cleared by this technical review. LCEVC, HEVC/VVC, AVS3, APV, OpenH264 and AMF each have additional patent considerations; see `docs/FFMPEG-LICENSE-AUDIT.md` and the installed `ThirdPartyLicenses/FFmpeg/README.md`. Do not describe the media runtime as patent-free or fully patent-cleared.
 ## Source-code bundles
 
 - Windows source-code offer: THIRD_PARTY_SOURCE_OFFER_WINDOWS.md.

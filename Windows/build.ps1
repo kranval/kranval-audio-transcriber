@@ -144,7 +144,7 @@ $FfmpegStdoutTask = $FfmpegProcess.StandardOutput.ReadToEndAsync()
 $FfmpegStderrTask = $FfmpegProcess.StandardError.ReadToEndAsync()
 $FfmpegProcess.WaitForExit()
 $FfmpegBuildConf = $FfmpegStdoutTask.Result + $FfmpegStderrTask.Result
-if ($LASTEXITCODE -ne 0 -or
+if ($FfmpegProcess.ExitCode -ne 0 -or
     $FfmpegBuildConf -match "--enable-gpl|--enable-nonfree|--enable-libx264|--enable-libx265" -or
     $FfmpegBuildConf -notmatch "--disable-libx264" -or
     $FfmpegBuildConf -notmatch "--disable-libx265") {
@@ -158,6 +158,10 @@ if ($FfmpegLicenseText -notmatch "GNU LESSER GENERAL PUBLIC LICENSE" -or
 $FfmpegRuntimeDir = Join-Path $StageDir "runtime\ffmpeg"
 New-Item -ItemType Directory -Force $FfmpegRuntimeDir | Out-Null
 Copy-Item -LiteralPath $FfmpegSourceBin -Destination $FfmpegRuntimeDir -Recurse -Force
+$UnusedFfplay = Join-Path $FfmpegRuntimeDir "bin\ffplay.exe"
+if (Test-Path $UnusedFfplay) {
+    Remove-Item -LiteralPath $UnusedFfplay -Force
+}
 Copy-Item -LiteralPath $FfmpegLicense -Destination $FfmpegRuntimeDir -Force
 
 $EmbeddedPython = Join-Path $StageDir "python"
@@ -428,11 +432,26 @@ if (-not (Test-Path $QtLgplLicense)) {
 Copy-Item $QtLgplLicense (Join-Path $ThirdPartyLicenseDir "LGPL-3.0-only.txt") -Force
 Copy-Item $FfmpegLicense (Join-Path $ThirdPartyLicenseDir "FFmpeg-LICENSE.txt") -Force
 
+# Carry the complete exact-build component notices and patent records with the installer.
+$FfmpegThirdPartyNotices = Join-Path $PSScriptRoot "ffmpeg-third-party-licenses"
+if (-not (Test-Path $FfmpegThirdPartyNotices)) {
+    throw "FFmpeg third-party notice package is missing: $FfmpegThirdPartyNotices"
+}
+$FfmpegNoticeTarget = Join-Path $ThirdPartyLicenseDir "FFmpeg"
+New-Item -ItemType Directory -Force $FfmpegNoticeTarget | Out-Null
+Get-ChildItem -LiteralPath $FfmpegThirdPartyNotices -Force | ForEach-Object {
+    Copy-Item -LiteralPath $_.FullName -Destination $FfmpegNoticeTarget -Recurse -Force
+}
+
 
 Write-Step "Add Microsoft Visual C++ runtime prerequisite"
 $SupportDir = Join-Path $StageDir "support"
 New-Item -ItemType Directory -Force $SupportDir | Out-Null
 $VCRedist = Join-Path $SupportDir "VC_redist.x64.exe"
+$CachedVCRedist = Join-Path $BuildDir "support-cache\VC_redist.x64.exe"
+if (-not (Test-Path $VCRedist) -and (Test-Path $CachedVCRedist)) {
+    Copy-Item -LiteralPath $CachedVCRedist -Destination $VCRedist -Force
+}
 if (-not (Test-Path $VCRedist)) {
     Invoke-WebRequest -Uri $VCRedistUrl -OutFile $VCRedist
 }

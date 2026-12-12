@@ -35,7 +35,7 @@ NVIDIA acceleration is optional. Choose **Connect NVIDIA** in the application. T
 
 For CTranslate2 4.4.x with CUDA 12, use an NVIDIA driver version 528.33 or later. A GPU appearing in the device list does not guarantee that inference works; test with an actual transcription. If CUDA initialization or inference fails, the backend can fall back to CPU.
 
-The build host completed an actual Faster-Whisper Base transcription on a GTX 1650 (driver 621.47) using CTranslate2 4.4.0 and CUDA/cuDNN, with CUDA explicitly selected and no CPU fallback. This synthetic-speech smoke test validates the GPU path, not transcription accuracy; independent NVIDIA hardware remains untested. This verifies the existing validation installation; the draft installer has not yet been rebuilt from the corrected source tree.
+The final 1.3.0 test-candidate installer was installed in an isolated temporary directory. The installed app opened normally; CPU and CUDA Whisper Base inference both completed on the build-host GTX 1650 (driver 621.47), with CUDA explicitly selected and no CPU fallback. The synthetic-speech check validates the GPU path, not transcription accuracy. Independent NVIDIA hardware remains untested.
 
 ## 5. Uninstall
 
@@ -46,12 +46,12 @@ The application directory and bundled runtime are removed. The downloaded Whispe
 ## 6. Test candidate status
 
 The candidate passed on the build host:
-- 27/27 unit and regression tests;
+- 48/48 unit and regression tests;
 - CPU speech transcription through the bundled FFmpeg and Whisper Base;
 - decoding tests for ten audio/video formats;
 - GUI launch from the installed application;
 - silent installation and complete uninstall.
 
-CUDA inference has passed on the build host. The external-library licensing review for the FFmpeg binary is still pending, so this remains a test candidate, not an unrestricted final public release.
+CUDA inference and the final isolated installation/uninstall test have passed on the build host. The installer contains the 115-file FFmpeg component license/provenance and patent-notice package under `ThirdPartyLicenses/FFmpeg/`. Some codec-patent coverage and full file-level static-link closure remain unresolved; this remains a test candidate, not an unrestricted final public release.
 
-See [Windows release notes](RELEASE_WINDOWS_RU.md), [test audit](WINDOWS-RELEASE-AUDIT.md), [dependency notices](../THIRD_PARTY_NOTICES_WINDOWS.md) and [source-code offer](../THIRD_PARTY_SOURCE_OFFER_WINDOWS.md).
+See [Windows release notes](RELEASE_WINDOWS_RU.md), [test audit](WINDOWS-RELEASE-AUDIT.md), [dependency notices](../THIRD_PARTY_NOTICES_WINDOWS.md), [FFmpeg component matrix](../Windows/ffmpeg-third-party-licenses/ACTIVE_COMPONENT_LICENSE_MATRIX.md) and [source-code offer](../THIRD_PARTY_SOURCE_OFFER_WINDOWS.md).

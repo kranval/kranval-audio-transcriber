@@ -5,3 +5,6 @@
 *.icns binary
 *.pt binary
 *.safetensors binary
+
+# Preserve upstream legal notices verbatim; source whitespace and Markdown headings may be intentional.
+Windows/ffmpeg-third-party-licenses/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab,-tab-in-indent,-conflict-marker

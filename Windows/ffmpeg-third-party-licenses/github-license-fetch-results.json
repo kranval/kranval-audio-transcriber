@@ -1,0 +1,713 @@
+[
+  {
+    "repository": "AOMediaCodec/SVT-AV1",
+    "revision": "5fdf6b2f373bd96256bb6b45f892077b1b4431d9",
+    "packages": [
+      "svtav1"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\AOMediaCodec__SVT-AV1_NOASSERTION.txt",
+    "upstream_path": "LICENSE.md",
+    "github_license_url": "https://github.com/AOMediaCodec/SVT-AV1/blob/5fdf6b2f373bd96256bb6b45f892077b1b4431d9/LICENSE.md",
+    "size": 1709
+  },
+  {
+    "repository": "ARMmbed/mbedtls",
+    "revision": "v4.3.0",
+    "packages": [
+      "mbedtls"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\ARMmbed__mbedtls_NOASSERTION.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/Mbed-TLS/mbedtls/blob/v4.3.0/LICENSE",
+    "size": 29852
+  },
+  {
+    "repository": "AcademySoftwareFoundation/openapv",
+    "revision": "3f0291391dbb1fbc27229b2543aad4ce778b0d72",
+    "packages": [
+      "openapv"
+    ],
+    "license_name": "BSD 3-Clause \"New\" or \"Revised\" License",
+    "spdx_id": "BSD-3-Clause",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\AcademySoftwareFoundation__openapv_BSD-3-Clause.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/AcademySoftwareFoundation/openapv/blob/3f0291391dbb1fbc27229b2543aad4ce778b0d72/LICENSE",
+    "size": 1503
+  },
+  {
+    "repository": "BtbN/Vulkan-Shim-Loader",
+    "revision": "65b3936528cd92eb4ea3de485d03f858a3850484",
+    "packages": [
+      "vulkan-loader"
+    ],
+    "license_name": "MIT License",
+    "spdx_id": "MIT",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\BtbN__Vulkan-Shim-Loader_MIT.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/BtbN/Vulkan-Shim-Loader/blob/65b3936528cd92eb4ea3de485d03f858a3850484/LICENSE",
+    "size": 1074
+  },
+  {
+    "repository": "BtbN/gmplib",
+    "revision": "f9095918ead819c0a2340232891b5acac24b8085",
+    "packages": [
+      "gmp"
+    ],
+    "license_name": "GNU Lesser General Public License v3.0",
+    "spdx_id": "LGPL-3.0",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\BtbN__gmplib_LGPL-3.0.txt",
+    "upstream_path": "COPYING.LESSERv3",
+    "github_license_url": "https://github.com/BtbN/gmplib/blob/f9095918ead819c0a2340232891b5acac24b8085/COPYING.LESSERv3",
+    "size": 7639
+  },
+  {
+    "repository": "FFmpeg/nv-codec-headers",
+    "revision": "833faee5f7b8d3f56444347c587f4aed11ee213f",
+    "packages": [
+      "ffnvcodec"
+    ],
+    "status": "HTTP_404"
+  },
+  {
+    "repository": "GNOME/glib",
+    "revision": "5cf924587ed152260d85c6ca8733546bcad5ee42",
+    "packages": [
+      "glib"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\GNOME__glib_NOASSERTION.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/GNOME/glib/blob/5cf924587ed152260d85c6ca8733546bcad5ee42/COPYING",
+    "size": 25967
+  },
+  {
+    "repository": "GNOME/librsvg",
+    "revision": "a6ab2529560de5e17551a9ca3ed9e8a9b9bc9a2e",
+    "packages": [
+      "librsvg"
+    ],
+    "license_name": "GNU Lesser General Public License v2.1",
+    "spdx_id": "LGPL-2.1",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\GNOME__librsvg_LGPL-2.1.txt",
+    "upstream_path": "COPYING.LIB",
+    "github_license_url": "https://github.com/GNOME/librsvg/blob/a6ab2529560de5e17551a9ca3ed9e8a9b9bc9a2e/COPYING.LIB",
+    "size": 26530
+  },
+  {
+    "repository": "GNOME/libxml2",
+    "revision": "21c8223ac091b81d5914c52eb20b1b063e29cb92",
+    "packages": [
+      "libxml2"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\GNOME__libxml2_NOASSERTION.txt",
+    "upstream_path": "Copyright",
+    "github_license_url": "https://github.com/GNOME/libxml2/blob/21c8223ac091b81d5914c52eb20b1b063e29cb92/Copyright",
+    "size": 1314
+  },
+  {
+    "repository": "GNOME/pango",
+    "revision": "6bd640fdbdfe4d751cc17e0fff25caa6a372d303",
+    "packages": [
+      "pango"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\GNOME__pango_NOASSERTION.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/GNOME/pango/blob/6bd640fdbdfe4d751cc17e0fff25caa6a372d303/COPYING",
+    "size": 25292
+  },
+  {
+    "repository": "GPUOpen-LibrariesAndSDKs/AMF",
+    "revision": "57ee0cfb0e1a08d9041f77435653794c1b012be0",
+    "packages": [
+      "amf"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\GPUOpen-LibrariesAndSDKs__AMF_NOASSERTION.txt",
+    "upstream_path": "LICENSE.txt",
+    "github_license_url": "https://github.com/GPUOpen-LibrariesAndSDKs/AMF/blob/57ee0cfb0e1a08d9041f77435653794c1b012be0/LICENSE.txt",
+    "size": 1747
+  },
+  {
+    "repository": "Haivision/srt",
+    "revision": "23af65f7dafb0f65b80312b859f80aeece557924",
+    "packages": [
+      "srt"
+    ],
+    "license_name": "Mozilla Public License 2.0",
+    "spdx_id": "MPL-2.0",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\Haivision__srt_MPL-2.0.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/Haivision/srt/blob/23af65f7dafb0f65b80312b859f80aeece557924/LICENSE",
+    "size": 16726
+  },
+  {
+    "repository": "KhronosGroup/OpenCL-Headers",
+    "revision": "82f60316cc142e7b21dc1d8983b26de18858fbd9",
+    "packages": [
+      "opencl"
+    ],
+    "license_name": "Apache License 2.0",
+    "spdx_id": "Apache-2.0",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\KhronosGroup__OpenCL-Headers_Apache-2.0.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/KhronosGroup/OpenCL-Headers/blob/82f60316cc142e7b21dc1d8983b26de18858fbd9/LICENSE",
+    "size": 11358
+  },
+  {
+    "repository": "KhronosGroup/OpenCL-ICD-Loader",
+    "revision": "d0be526adb156de7f701024acc811182c984d4c5",
+    "packages": [
+      "opencl"
+    ],
+    "license_name": "Apache License 2.0",
+    "spdx_id": "Apache-2.0",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\KhronosGroup__OpenCL-ICD-Loader_Apache-2.0.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/KhronosGroup/OpenCL-ICD-Loader/blob/d0be526adb156de7f701024acc811182c984d4c5/LICENSE",
+    "size": 11357
+  },
+  {
+    "repository": "KhronosGroup/SPIRV-Cross",
+    "revision": "57e4efcc84112abcd426dc5ec248b5339bee04f2",
+    "packages": [
+      "spirv-cross"
+    ],
+    "license_name": "Apache License 2.0",
+    "spdx_id": "Apache-2.0",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\KhronosGroup__SPIRV-Cross_Apache-2.0.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/KhronosGroup/SPIRV-Cross/blob/57e4efcc84112abcd426dc5ec248b5339bee04f2/LICENSE",
+    "size": 11358
+  },
+  {
+    "repository": "KhronosGroup/SPIRV-Headers",
+    "revision": "5c6004e758e0c80185ef2cee93ae5c10fa342a5b",
+    "packages": [
+      "spirv-headers"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\KhronosGroup__SPIRV-Headers_NOASSERTION.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/KhronosGroup/SPIRV-Headers/blob/5c6004e758e0c80185ef2cee93ae5c10fa342a5b/LICENSE",
+    "size": 23503
+  },
+  {
+    "repository": "KhronosGroup/Vulkan-Headers",
+    "revision": "v1.4.368",
+    "packages": [
+      "vulkan-headers",
+      "vulkan-loader"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\KhronosGroup__Vulkan-Headers_NOASSERTION.txt",
+    "upstream_path": "LICENSE.md",
+    "github_license_url": "https://github.com/KhronosGroup/Vulkan-Headers/blob/v1.4.368/LICENSE.md",
+    "size": 495
+  },
+  {
+    "repository": "Netflix/vmaf",
+    "revision": "cf677baaa039723876fff8c2677164f25102e684",
+    "packages": [
+      "vmaf"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\Netflix__vmaf_NOASSERTION.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/Netflix/vmaf/blob/cf677baaa039723876fff8c2677164f25102e684/LICENSE",
+    "size": 2833
+  },
+  {
+    "repository": "OpenMPT/openmpt",
+    "revision": "ad7ba02b3fd1212e65cca02c41476af4368491ce",
+    "packages": [
+      "openmpt"
+    ],
+    "license_name": "BSD 3-Clause \"New\" or \"Revised\" License",
+    "spdx_id": "BSD-3-Clause",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\OpenMPT__openmpt_BSD-3-Clause.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/OpenMPT/openmpt/blob/ad7ba02b3fd1212e65cca02c41476af4368491ce/LICENSE",
+    "size": 1621
+  },
+  {
+    "repository": "PCRE2Project/pcre2",
+    "revision": "49d26bca00694ae940adde6d8bd056d8bfc168fa",
+    "packages": [
+      "pcre2"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\PCRE2Project__pcre2_NOASSERTION.txt",
+    "upstream_path": "LICENCE.md",
+    "github_license_url": "https://github.com/PCRE2Project/pcre2/blob/49d26bca00694ae940adde6d8bd056d8bfc168fa/LICENCE.md",
+    "size": 4011
+  },
+  {
+    "repository": "acoustid/chromaprint",
+    "revision": "3b38c100022bdfb49be7797c4828a476f1621d55",
+    "packages": [
+      "chromaprint"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\acoustid__chromaprint_NOASSERTION.txt",
+    "upstream_path": "LICENSE.md",
+    "github_license_url": "https://github.com/acoustid/chromaprint/blob/3b38c100022bdfb49be7797c4828a476f1621d55/LICENSE.md",
+    "size": 1801
+  },
+  {
+    "repository": "cisco/openh264",
+    "revision": "1bca62311e447fd9c39fc93de2c4b96cd5ce971c",
+    "packages": [
+      "openh264"
+    ],
+    "license_name": "BSD 2-Clause \"Simplified\" License",
+    "spdx_id": "BSD-2-Clause",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\cisco__openh264_BSD-2-Clause.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/cisco/openh264/blob/1bca62311e447fd9c39fc93de2c4b96cd5ce971c/LICENSE",
+    "size": 1295
+  },
+  {
+    "repository": "curl/curl",
+    "revision": "d999cc6c6bb1f73ca60593355e522f97240317ad",
+    "packages": [
+      "libcurl"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\curl__curl_NOASSERTION.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/curl/curl/blob/d999cc6c6bb1f73ca60593355e522f97240317ad/COPYING",
+    "size": 1088
+  },
+  {
+    "repository": "drobilla/serd",
+    "revision": "b621b0bc790d1e8102d3138ead16b974ddda8432",
+    "packages": [
+      "serd"
+    ],
+    "license_name": "ISC License",
+    "spdx_id": "ISC",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\drobilla__serd_ISC.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/drobilla/serd/blob/b621b0bc790d1e8102d3138ead16b974ddda8432/COPYING",
+    "size": 751
+  },
+  {
+    "repository": "drobilla/sord",
+    "revision": "4b5232bb91e7f2f1b84df384494d073fabbcd312",
+    "packages": [
+      "sord"
+    ],
+    "license_name": "ISC License",
+    "spdx_id": "ISC",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\drobilla__sord_ISC.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/drobilla/sord/blob/4b5232bb91e7f2f1b84df384494d073fabbcd312/COPYING",
+    "size": 751
+  },
+  {
+    "repository": "drobilla/zix",
+    "revision": "17d632393f5addb6fa24dda2927b96515407cca7",
+    "packages": [
+      "zix"
+    ],
+    "license_name": "ISC License",
+    "spdx_id": "ISC",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\drobilla__zix_ISC.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/drobilla/zix/blob/17d632393f5addb6fa24dda2927b96515407cca7/COPYING",
+    "size": 752
+  },
+  {
+    "repository": "fraunhoferhhi/vvenc",
+    "revision": "7804c92e133983e5d81c88d0ae642201d73ee457",
+    "packages": [
+      "vvenc"
+    ],
+    "license_name": "BSD 3-Clause Clear License",
+    "spdx_id": "BSD-3-Clause-Clear",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\fraunhoferhhi__vvenc_BSD-3-Clause-Clear.txt",
+    "upstream_path": "LICENSE.txt",
+    "github_license_url": "https://github.com/fraunhoferhhi/vvenc/blob/7804c92e133983e5d81c88d0ae642201d73ee457/LICENSE.txt",
+    "size": 1768
+  },
+  {
+    "repository": "fribidi/fribidi",
+    "revision": "15393e4937aa95bcf865d92143735746aeb654fa",
+    "packages": [
+      "fribidi"
+    ],
+    "license_name": "GNU Lesser General Public License v2.1",
+    "spdx_id": "LGPL-2.1",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\fribidi__fribidi_LGPL-2.1.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/fribidi/fribidi/blob/15393e4937aa95bcf865d92143735746aeb654fa/COPYING",
+    "size": 26419
+  },
+  {
+    "repository": "glennrp/libpng",
+    "revision": "5408ee7a2e56555cc4b0acc4051ae241fee38cf3",
+    "packages": [
+      "libpng"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\glennrp__libpng_NOASSERTION.txt",
+    "upstream_path": "LICENSE.md",
+    "github_license_url": "https://github.com/pnggroup/libpng/blob/5408ee7a2e56555cc4b0acc4051ae241fee38cf3/LICENSE.md",
+    "size": 5345
+  },
+  {
+    "repository": "google/shaderc",
+    "revision": "05814952134d09f8b54ae925afe578fc341cf6c1",
+    "packages": [
+      "shaderc"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\google__shaderc_NOASSERTION.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/google/shaderc/blob/05814952134d09f8b54ae925afe578fc341cf6c1/LICENSE",
+    "size": 11357
+  },
+  {
+    "repository": "google/snappy",
+    "revision": "946606459314e55d029c85f9a8c46f8809467f0f",
+    "packages": [
+      "snappy"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\google__snappy_NOASSERTION.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/google/snappy/blob/946606459314e55d029c85f9a8c46f8809467f0f/COPYING",
+    "size": 2645
+  },
+  {
+    "repository": "harfbuzz/harfbuzz",
+    "revision": "8f1a4e0634a35182e5dd04401edcf57acf5eb12e",
+    "packages": [
+      "harfbuzz"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\harfbuzz__harfbuzz_NOASSERTION.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/harfbuzz/harfbuzz/blob/8f1a4e0634a35182e5dd04401edcf57acf5eb12e/COPYING",
+    "size": 1971
+  },
+  {
+    "repository": "intel/libva",
+    "revision": "f052e984e0c8bf10784198cc311b23c567b1367f",
+    "packages": [
+      "libva"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\intel__libva_NOASSERTION.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/intel/libva/blob/f052e984e0c8bf10784198cc311b23c567b1367f/COPYING",
+    "size": 1130
+  },
+  {
+    "repository": "intel/libvpl",
+    "revision": "412c5cffe3022d5ebb8a955c3b30afe7bd2e3929",
+    "packages": [
+      "onevpl"
+    ],
+    "license_name": "MIT License",
+    "spdx_id": "MIT",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\intel__libvpl_MIT.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/intel/libvpl/blob/412c5cffe3022d5ebb8a955c3b30afe7bd2e3929/LICENSE",
+    "size": 1074
+  },
+  {
+    "repository": "kcat/openal-soft",
+    "revision": "0609c8df5848040a13d67d790ac65ed95fad265f",
+    "packages": [
+      "openal"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\kcat__openal-soft_NOASSERTION.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/kcat/openal-soft/blob/0609c8df5848040a13d67d790ac65ed95fad265f/COPYING",
+    "size": 23330
+  },
+  {
+    "repository": "libass/libass",
+    "revision": "21b5a54fceff49c126c201d4b51c6445287a5072",
+    "packages": [
+      "libass"
+    ],
+    "license_name": "ISC License",
+    "spdx_id": "ISC",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\libass__libass_ISC.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/libass/libass/blob/21b5a54fceff49c126c201d4b51c6445287a5072/COPYING",
+    "size": 755
+  },
+  {
+    "repository": "libffi/libffi",
+    "revision": "de7afe7aa9e8ab7ac36429428a7222caae1e7988",
+    "packages": [
+      "libffi"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\libffi__libffi_NOASSERTION.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/libffi/libffi/blob/de7afe7aa9e8ab7ac36429428a7222caae1e7988/LICENSE",
+    "size": 1132
+  },
+  {
+    "repository": "libgme/game-music-emu",
+    "revision": "8238afd9503a59ffcec0e2685584d5ce819ad7c6",
+    "packages": [
+      "gme"
+    ],
+    "license_name": "GNU Lesser General Public License v2.1",
+    "spdx_id": "LGPL-2.1",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\libgme__game-music-emu_LGPL-2.1.txt",
+    "upstream_path": "license.txt",
+    "github_license_url": "https://github.com/libgme/game-music-emu/blob/8238afd9503a59ffcec0e2685584d5ce819ad7c6/license.txt",
+    "size": 26938
+  },
+  {
+    "repository": "libjxl/libjxl",
+    "revision": "a14f4e0ff32c07cbd19eae144c850e8bbfee2261",
+    "packages": [
+      "libjxl"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\libjxl__libjxl_NOASSERTION.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/libjxl/libjxl/blob/a14f4e0ff32c07cbd19eae144c850e8bbfee2261/LICENSE",
+    "size": 1508
+  },
+  {
+    "repository": "libsdl-org/SDL",
+    "revision": "fe30456e94e89ef2cab50172121bffb7f7f50830",
+    "packages": [
+      "sdl"
+    ],
+    "license_name": "zlib License",
+    "spdx_id": "Zlib",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\libsdl-org__SDL_Zlib.txt",
+    "upstream_path": "LICENSE.txt",
+    "github_license_url": "https://github.com/libsdl-org/SDL/blob/fe30456e94e89ef2cab50172121bffb7f7f50830/LICENSE.txt",
+    "size": 884
+  },
+  {
+    "repository": "lv2/lilv",
+    "revision": "4b8f30055fa5cb4134a2eb45fc1555bc04289314",
+    "packages": [
+      "lilv"
+    ],
+    "license_name": "ISC License",
+    "spdx_id": "ISC",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\lv2__lilv_ISC.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/lv2/lilv/blob/4b8f30055fa5cb4134a2eb45fc1555bc04289314/COPYING",
+    "size": 751
+  },
+  {
+    "repository": "lv2/lv2",
+    "revision": "3c57dae600a5ad8d05acd53ee3490f7d91cb7be6",
+    "packages": [
+      "lv2"
+    ],
+    "license_name": "ISC License",
+    "spdx_id": "ISC",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\lv2__lv2_ISC.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/lv2/lv2/blob/3c57dae600a5ad8d05acd53ee3490f7d91cb7be6/COPYING",
+    "size": 827
+  },
+  {
+    "repository": "lv2/sratom",
+    "revision": "9e8ee84eed502e6030ce8bb49694fd28542b08fc",
+    "packages": [
+      "sratom"
+    ],
+    "license_name": "ISC License",
+    "spdx_id": "ISC",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\lv2__sratom_ISC.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/lv2/sratom/blob/9e8ee84eed502e6030ce8bb49694fd28542b08fc/COPYING",
+    "size": 751
+  },
+  {
+    "repository": "madler/zlib",
+    "revision": "99623ef7097352da7993ba614161fd6a311e046e",
+    "packages": [
+      "zlib"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\madler__zlib_NOASSERTION.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/madler/zlib/blob/99623ef7097352da7993ba614161fd6a311e046e/LICENSE",
+    "size": 1002
+  },
+  {
+    "repository": "mm2/Little-CMS",
+    "revision": "ed288c301bd85eaabcb9e1ae0f73540c5f129e1e",
+    "packages": [
+      "lcms2"
+    ],
+    "license_name": "MIT License",
+    "spdx_id": "MIT",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\mm2__Little-CMS_MIT.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/mm2/Little-CMS/blob/ed288c301bd85eaabcb9e1ae0f73540c5f129e1e/LICENSE",
+    "size": 1080
+  },
+  {
+    "repository": "nghttp2/nghttp2",
+    "revision": "c785bf23f9d77966085ae1b32717f3e8c8d12090",
+    "packages": [
+      "nghttp2"
+    ],
+    "license_name": "MIT License",
+    "spdx_id": "MIT",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\nghttp2__nghttp2_MIT.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/nghttp2/nghttp2/blob/c785bf23f9d77966085ae1b32717f3e8c8d12090/COPYING",
+    "size": 1156
+  },
+  {
+    "repository": "ngtcp2/nghttp3",
+    "revision": "e06a63ac6a0267149b480cd7fe04c8ea9a366d9e",
+    "packages": [
+      "nghttp3"
+    ],
+    "license_name": "MIT License",
+    "spdx_id": "MIT",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\ngtcp2__nghttp3_MIT.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/ngtcp2/nghttp3/blob/e06a63ac6a0267149b480cd7fe04c8ea9a366d9e/COPYING",
+    "size": 1081
+  },
+  {
+    "repository": "ngtcp2/ngtcp2",
+    "revision": "9595a0dda7990b95cc2ff728d2524d7db0a8b7f3",
+    "packages": [
+      "ngtcp2"
+    ],
+    "license_name": "MIT License",
+    "spdx_id": "MIT",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\ngtcp2__ngtcp2_MIT.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/ngtcp2/ngtcp2/blob/9595a0dda7990b95cc2ff728d2524d7db0a8b7f3/COPYING",
+    "size": 1080
+  },
+  {
+    "repository": "njh/twolame",
+    "revision": "6fced852d4d5cfad58cf9dbe3ea619b08e87d398",
+    "packages": [
+      "twolame"
+    ],
+    "license_name": "GNU Lesser General Public License v2.1",
+    "spdx_id": "LGPL-2.1",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\njh__twolame_LGPL-2.1.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/njh/twolame/blob/6fced852d4d5cfad58cf9dbe3ea619b08e87d398/COPYING",
+    "size": 26428
+  },
+  {
+    "repository": "nkoriyama/aribb24",
+    "revision": "5e9be272f96e00f15a2f3c5f8ba7e124862aec38",
+    "packages": [
+      "libaribb24"
+    ],
+    "license_name": "GNU Lesser General Public License v3.0",
+    "spdx_id": "LGPL-3.0",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\nkoriyama__aribb24_LGPL-3.0.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/nkoriyama/aribb24/blob/5e9be272f96e00f15a2f3c5f8ba7e124862aec38/COPYING",
+    "size": 7651
+  },
+  {
+    "repository": "publicsuffix/list",
+    "revision": "ee4f2faaca9387a7cf3d433e68484b82c9542543",
+    "packages": [
+      "libpsl"
+    ],
+    "license_name": "Mozilla Public License 2.0",
+    "spdx_id": "MPL-2.0",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\publicsuffix__list_MPL-2.0.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/publicsuffix/list/blob/ee4f2faaca9387a7cf3d433e68484b82c9542543/LICENSE",
+    "size": 16727
+  },
+  {
+    "repository": "rockdaboot/libpsl",
+    "revision": "88331dae18f1824ab033f7e77880cf65814fc21a",
+    "packages": [
+      "libpsl"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\rockdaboot__libpsl_NOASSERTION.txt",
+    "upstream_path": "LICENSE",
+    "github_license_url": "https://github.com/rockdaboot/libpsl/blob/88331dae18f1824ab033f7e77880cf65814fc21a/LICENSE",
+    "size": 1126
+  },
+  {
+    "repository": "sekrit-twc/zimg",
+    "revision": "67e0603271c080e22c8429856dd4a8a56587e61e",
+    "packages": [
+      "zimg"
+    ],
+    "license_name": "Do What The F*ck You Want To Public License",
+    "spdx_id": "WTFPL",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\sekrit-twc__zimg_WTFPL.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/sekrit-twc/zimg/blob/67e0603271c080e22c8429856dd4a8a56587e61e/COPYING",
+    "size": 484
+  },
+  {
+    "repository": "tukaani-project/xz",
+    "revision": "f54febc540607b3bdee0a0e6793355df2a7e9f61",
+    "packages": [
+      "xz"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\tukaani-project__xz_NOASSERTION.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/tukaani-project/xz/blob/f54febc540607b3bdee0a0e6793355df2a7e9f61/COPYING",
+    "size": 3119
+  },
+  {
+    "repository": "uavs3/uavs3d",
+    "revision": "0e20d2c291853f196c68922a264bcd8471d75b68",
+    "packages": [
+      "uavs3d"
+    ],
+    "license_name": "Other",
+    "spdx_id": "NOASSERTION",
+    "license_path": "Windows\\ffmpeg-third-party-licenses\\github\\uavs3__uavs3d_NOASSERTION.txt",
+    "upstream_path": "COPYING",
+    "github_license_url": "https://github.com/uavs3/uavs3d/blob/0e20d2c291853f196c68922a264bcd8471d75b68/COPYING",
+    "size": 1690
+  }
+]
