@@ -12,7 +12,7 @@ hf-xet==1.8.2
 httpcore2==2.18.1
 httpx2==2.18.1
 huggingface_hub==2.6.0
-idna==3.21
+idna==3.22
 Jinja2==3.1.6
 llvmlite==0.50.0
 MarkupSafe==3.0.4
